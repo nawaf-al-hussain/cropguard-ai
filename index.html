@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>CropGuard AI — Low-cost Field Robot · UIU EEE 2124</title>
-<meta name="description" content="CropGuard AI is a BDT 24,774 modular semi-autonomous agricultural robot built by five UIU EEE students: one base, quick-swap tools — transplanting, weeding, targeted spraying and pollination assist.">
+<meta name="description" content="CropGuard AI is a BDT 24,774 modular semi-autonomous agricultural robot built by five UIU EEE students: one base, quick-swap tools — transplanting, weeding, targeted spraying and pollination assist — plus an assist-level crop health scan.">
 <meta property="og:title" content="CropGuard AI — one base, four field operations">
 <meta property="og:description" content="A BDT 24,774 modular semi-autonomous agricultural robot · ESP32 real-time control + laptop AI assist · UIU EEE 2124 Electronics Lab.">
 <link rel="icon" type="image/png" href="assets/favicon.png">
@@ -103,7 +103,10 @@
   <div class="ticker-track" id="tickerTrack">
     <span>TRANSPLANT</span><i>▸</i><span>WEED</span><i>▸</i><span>SPRAY</span><i>▸</i><span>POLLINATE</span><i>▸</i>
     <span>QUICK-SWAP MODULES</span><i>▸</i><span>ESP32 REAL-TIME</span><i>▸</i><span>AI ASSIST LAYER</span><i>▸</i>
-    <span>8/10 SUCCESS GATE</span><i>▸</i><span>BDT 24,774 BUILD</span><i>▸</i>
+    <span>CROP HEALTH SCAN</span><i>▸</i><span>8/10 SUCCESS GATE</span><i>▸</i><span>BDT 24,774 BUILD</span><i>▸</i>
+    <span>TRANSPLANT</span><i>▸</i><span>WEED</span><i>▸</i><span>SPRAY</span><i>▸</i><span>POLLINATE</span><i>▸</i>
+    <span>QUICK-SWAP MODULES</span><i>▸</i><span>ESP32 REAL-TIME</span><i>▸</i><span>AI ASSIST LAYER</span><i>▸</i>
+    <span>CROP HEALTH SCAN</span><i>▸</i><span>8/10 SUCCESS GATE</span><i>▸</i><span>BDT 24,774 BUILD</span><i>▸</i>
   </div>
 </div>
 
@@ -144,6 +147,7 @@
             <li><a href="https://farmdroid.com/products/farmdroid-fd20/" target="_blank" rel="noopener">FarmDroid FD20 <span>seeding + GPS weeding, DK</span></a></li>
             <li><a href="https://www.naro.go.jp/english/topics/laboratory/iam/173138.html" target="_blank" rel="noopener">NARO tomato robot <span>AI de-leafing, JP · 2026</span></a></li>
             <li><a href="https://doi.org/10.1016/j.compag.2025.110365" target="_blank" rel="noopener">Spot-spraying study <span>sugarcane, 2025</span></a></li>
+            <li><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12552563/" target="_blank" rel="noopener">BELDD eggplant dataset <span>10 symptom classes · CC BY · BD</span></a></li>
           </ul>
         </div>
       </aside>
@@ -235,6 +239,23 @@
         <div class="g-verdict" id="gateVerdict">awaiting trial data — press run</div>
       </div>
     </div>
+
+    <article class="op-panel assist" data-reveal>
+      <div class="op-head">
+        <span class="op-num mono">+</span>
+        <div><h3>Crop health scan <span class="alt">· AI assist layer — reports, never actuates</span></h3>
+        <p>The same laptop-side perception that designates spray targets doubles as a leaf-symptom scanner:
+        frames captured on a bed pass are classified by a model fine-tuned on public eggplant datasets —
+        including the Bangladesh-built <b>BELDD</b> dataset (10 symptom classes, CC BY 4.0) — and the
+        operator receives a per-leaf report with confidence values. No new hardware, no new module, no
+        change to the ৳24,774 build: the scan rides on the camera and laptop the project already buys,
+        and the ESP32 never acts on its output.</p></div>
+      </div>
+      <div class="op-meta mono" data-reveal-group>
+        <span>held-out accuracy</span><span>false alarms on healthy leaves</span><span>inference time · ms</span>
+        <span class="warn">dataset-trained ≠ field-grade · controlled-conditions demo only</span>
+      </div>
+    </article>
   </div>
 </section>
 
@@ -321,7 +342,7 @@
 
     <div class="mode-strip" data-reveal-group>
       <div class="mode"><span class="mono">MANUAL</span><p>default &amp; fallback — always drivable</p></div>
-      <div class="mode"><span class="mono">ASSIST</span><p>laptop AI designates, operator confirms</p></div>
+      <div class="mode"><span class="mono">ASSIST</span><p>laptop AI designates targets &amp; scans leaf health — operator confirms</p></div>
       <div class="mode danger"><span class="mono">E-STOP</span><p>instant, wired, rehearsed recovery</p></div>
     </div>
   </div>
@@ -397,7 +418,7 @@
       <div class="tl-item"><span class="tl-week mono">W2–4</span><div><h4>Module interface</h4><p>Mounting standard, keyed connector, module ID, safe attach/detach procedure.</p></div></div>
       <div class="tl-item gate"><span class="tl-week mono">W3–5</span><div><h4>Risk-first prototypes <span class="gate-badge mono">GATE W3</span></h4><p>Transplanter gripper bench-tested first: 10 consecutive pick-and-place attempts, failures logged. Fallback locked: precision seed dispensing.</p></div></div>
       <div class="tl-item"><span class="tl-week mono">W4–7</span><div><h4>Core tool builds</h4><p>Weeder and sprayer mechanisms completed; seeder fallback stays warm if the gate says so.</p></div></div>
-      <div class="tl-item gate"><span class="tl-week mono">W5–8</span><div><h4>AI integration <span class="gate-badge mono">GATE W5</span></h4><p>Camera, dataset/model, calibration, controller validation, manual fallback — plus the Week-5 pollination PoC vs earthing-up decision.</p></div></div>
+      <div class="tl-item gate"><span class="tl-week mono">W5–8</span><div><h4>AI integration <span class="gate-badge mono">GATE W5</span></h4><p>Camera, dataset/model, calibration, controller validation, manual fallback — plus the Week-5 pollination PoC vs earthing-up decision. The crop health scan fine-tunes on public eggplant data in the same window.</p></div></div>
       <div class="tl-item"><span class="tl-week mono">W8–10</span><div><h4>System testing</h4><p>Repeat trials, metrics, fault handling, changeover tests, reliability — rehearsed 3-minute demo with 60-second reset.</p></div></div>
     </div>
   </div>
@@ -468,6 +489,7 @@
       <a href="https://doi.org/10.1007/s42452-025-06736-5" target="_blank" rel="noopener">doi 10.1007/s42452-025-06736-5</a>
       <a href="https://doi.org/10.1016/j.compag.2025.110365" target="_blank" rel="noopener">doi 10.1016/j.compag.2025.110365</a>
       <a href="https://www.bamis.gov.bd/en/crops/view/15/" target="_blank" rel="noopener">bamis.gov.bd — brinjal</a>
+      <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12552563/" target="_blank" rel="noopener">pmc — BELDD brinjal leaf dataset</a>
     </div>
     <div class="foot-meta mono">
       <span>EEE 2124 · Electronics Lab</span>

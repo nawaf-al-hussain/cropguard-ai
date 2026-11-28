@@ -19,6 +19,9 @@ Built with plain HTML/CSS/JS — no build step, no framework:
     Every completed cycle logs a `GATE LOG — TRIAL n · PASS` line
 - **gate simulator** — press `run a mock trial set` in the operations section to see how
   the 8/10 consecutive-trial gate scores (clearly labelled illustrative)
+- **crop health scan (assist layer)** — a panel after the gate simulator explains the
+  laptop-side leaf-symptom classifier fine-tuned on public eggplant data (BELDD, CC BY 4.0):
+  reporting only, no actuation, no new hardware — the honest-scope way to add AI value
 - Space Grotesk + IBM Plex Mono via Google Fonts
 - All images and flowcharts live in `assets/`
 

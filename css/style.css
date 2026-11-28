@@ -259,6 +259,14 @@ html.js [data-reveal-group] > * { opacity: 0; transform: translateY(26px); }
   border: 1px solid rgba(127,224,138,.3); background: rgba(127,224,138,.06); letter-spacing: .04em;
 }
 .op-meta .warn { color: var(--amber); border-color: rgba(240,178,74,.35); background: rgba(240,178,74,.07); }
+.op-panel.assist::before { background: var(--amber); }
+.op-panel.assist:hover .op-num { -webkit-text-stroke-color: var(--amber); }
+.op-panel.assist .op-meta span {
+  color: var(--amber); border-color: rgba(240,178,74,.35); background: rgba(240,178,74,.07);
+}
+.op-panel.assist .op-meta .warn {
+  color: var(--mut); border-color: var(--line2); background: transparent;
+}
 .print { background: var(--print-bg); padding: 16px; border: 1px solid var(--line2); }
 .print img { width: 100%; display: block; }
 .print figcaption { color: #5a6b5d; font-size: 11px; margin-top: 10px; letter-spacing: .06em; }
