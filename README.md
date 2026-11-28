@@ -22,6 +22,12 @@ Built with plain HTML/CSS/JS — no build step, no framework:
 - **crop health scan (assist layer)** — a panel after the gate simulator explains the
   laptop-side leaf-symptom classifier fine-tuned on public eggplant data (BELDD, CC BY 4.0):
   reporting only, no actuation, no new hardware — the honest-scope way to add AI value
+- **how the dock works (inkworks sheet)** — section 04 embeds a live engineering drawing of the
+  resistive-coded quick-swap dock (`dock/`): ink-outlined toon parts on grid paper, numbered
+  drafting balloons, a phase you can slow to 1/8 speed, step, scrub on the cycle chart and orbit.
+  The divider values are the real ones (3V3 · 1 kΩ reference · GPIO34 · ID 0x01–0x04); the
+  geometry is simplified and labelled as such. Open `dock/` standalone for the full sheet
+  layout with instruments, gauge and title block
 - Space Grotesk + IBM Plex Mono via Google Fonts
 - All images and flowcharts live in `assets/`
 
@@ -32,6 +38,7 @@ index.html          the whole page (content, hand-drawn architecture SVG)
 css/style.css       design system
 js/main.js          anime.js motion system
 js/robot.js         three.js wireframe robot
+dock/               standalone inkworks page: 3D drafting sheet of the tool dock
 assets/             flowcharts, circuit, component photos, UIU logo, favicon
 .nojekyll           tells GitHub Pages to skip Jekyll processing
 .github/workflows/  optional Pages deployment workflow

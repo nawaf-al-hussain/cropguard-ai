@@ -521,3 +521,28 @@ html.js [data-reveal-group] > * { opacity: 0; transform: translateY(26px); }
   .stage { height: min(500px, 58vh); }
   .stage-status { bottom: 44px; }
 }
+
+/* ---- 04 how the dock works: embedded inkworks drafting sheet ---- */
+.sec-dock { background: var(--bg2); }
+.dock-plate {
+  border: 1px solid var(--line2);
+  background: #e7ebf1;
+  padding: 10px 10px 0;
+  position: relative;
+}
+.dock-plate::before {
+  content: ''; position: absolute; inset: -7px; border: 1px solid var(--line);
+  pointer-events: none;
+}
+.dock-plate iframe { display: block; width: 100%; height: min(76vh, 740px); border: 0; background: #e7ebf1; }
+.dock-plate-bar {
+  display: flex; justify-content: space-between; align-items: center; gap: 14px;
+  padding: 10px 8px 12px; font-size: 11px; letter-spacing: .08em; color: #4a5263;
+}
+.dock-plate-bar span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dock-plate-bar a { color: #161b26; font-weight: 500; text-decoration: none; border-bottom: 1px solid #9aa4b5; white-space: nowrap; }
+.dock-plate-bar a:hover { border-bottom-color: #161b26; }
+@media (max-width: 900px) {
+  .dock-plate iframe { height: min(64vh, 560px); }
+  .dock-plate-bar { flex-direction: column; align-items: flex-start; gap: 6px; }
+}
