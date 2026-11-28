@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CropGuard AI — Low-cost Field Robot · UIU EEE 2124</title>
+<meta name="description" content="CropGuard AI is a BDT 24,774 modular semi-autonomous agricultural robot built by five UIU EEE students: one base, quick-swap tools — transplanting, weeding, targeted spraying and pollination assist.">
+<meta property="og:title" content="CropGuard AI — one base, four field operations">
+<meta property="og:description" content="A BDT 24,774 modular semi-autonomous agricultural robot · ESP32 real-time control + laptop AI assist · UIU EEE 2124 Electronics Lab.">
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+
+<div class="grid-bg" aria-hidden="true"></div>
+<div class="grain" aria-hidden="true"></div>
+<div class="scroll-progress" aria-hidden="true"></div>
+
+<!-- ============ NAV ============ -->
+<header class="nav" id="top">
+  <a class="brand" href="#top">
+    <svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true">
+      <rect x="4" y="4" width="56" height="56" fill="none" stroke="currentColor" stroke-width="3"/>
+      <path d="M32 48 C 32 36, 20 34, 18 22 C 30 24, 34 30, 33 40 M33 44 C 33 30, 44 28, 46 16 C 36 20, 32 28, 33 38"
+            fill="none" stroke="var(--leaf)" stroke-width="3.5" stroke-linecap="round"/>
+    </svg>
+    <span class="brand-name">CROPGUARD<em>_AI</em></span>
+  </a>
+  <nav class="nav-links" aria-label="Site">
+    <a href="#overview">overview</a>
+    <a href="#features">operations</a>
+    <a href="#system">system</a>
+    <a href="#parts">hardware</a>
+    <a href="#plan">plan</a>
+    <a href="#cost">cost</a>
+    <a href="#team">team</a>
+  </nav>
+  <a class="btn btn-ghost nav-gh" href="https://github.com/nawaf-al-hussain" target="_blank" rel="noopener">
+    <svg viewBox="0 0 16 16" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+    github
+  </a>
+</header>
+
+<main>
+<!-- ============ HERO ============ -->
+<section class="hero" id="hero">
+  <div class="hero-inner">
+    <div class="hero-copy">
+      <p class="eyebrow" data-reveal>UNITED INTERNATIONAL UNIVERSITY · EEE 2124 ELECTRONICS LAB</p>
+      <h1 class="hero-title" id="heroTitle">CROPGUARD&nbsp;AI</h1>
+      <p class="hero-tag" data-reveal>One cheap robot, four real field operations.
+        A <b>BDT&nbsp;24,774</b> modular platform that <b>transplants</b> seedlings,
+        <b>weeds</b> raised beds, <b>spot-sprays</b> camera-designated targets and
+        assists <b>pollination</b> — nothing is a feature until it passes
+        <b>8 of 10</b> consecutive live trials.</p>
+      <p class="bootlog mono" id="bootlog" data-reveal aria-live="polite">$ BOOT OK — esp32_wroom_32 @ 240 MHz<span class="cursor">▊</span></p>
+      <div class="hero-cta" data-reveal>
+        <a class="btn btn-primary" href="#features">see the operations</a>
+        <a class="btn btn-ghost" href="#system">how it works</a>
+      </div>
+      <div class="hero-stats" data-reveal-group>
+        <div class="stat"><span class="stat-n mono"><b data-count="24774" data-prefix="৳">0</b></span><span class="stat-l">line-priced build</span></div>
+        <div class="stat"><span class="stat-n mono"><b data-count="4">0</b></span><span class="stat-l">field operations · 1 base</span></div>
+        <div class="stat"><span class="stat-n mono"><b data-count="10">0</b></span><span class="stat-l">week build plan</span></div>
+        <div class="stat"><span class="stat-n mono"><b data-count="8" data-suffix="/10">0</b></span><span class="stat-l">trial gate per feature</span></div>
+      </div>
+    </div>
+    <div class="hero-stage" data-reveal>
+      <div class="stage" id="stage">
+        <div class="corner c-tl"></div><div class="corner c-tr"></div>
+        <div class="corner c-bl"></div><div class="corner c-br"></div>
+        <canvas id="robotCanvas"></canvas>
+        <div class="stage-tools" role="toolbar" aria-label="Robot controls">
+          <button class="tool-btn active" data-tool="gripper" type="button" aria-pressed="true">gripper</button>
+          <button class="tool-btn" data-tool="sprayer" type="button" aria-pressed="false">sprayer</button>
+          <button class="tool-btn" data-tool="weeder" type="button" aria-pressed="false">weeder</button>
+          <button class="tool-btn" data-tool="seeder" type="button" aria-pressed="false">seeder</button>
+          <button class="tool-btn drive" id="driveBtn" type="button">[ drive demo ]</button>
+        </div>
+        <div class="stage-status mono" id="stageStatus" aria-live="polite">STANDBY</div>
+        <div class="chip3d mono" id="chip3d" hidden><b id="chip3dName"></b><span id="chip3dDesc"></span></div>
+        <div class="stage-hud mono">
+          <span id="explodeBtn" class="hud-btn" role="button" tabindex="0">[ explode view ]</span>
+          <span class="hud-hint">drag to orbit · hover for parts</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="ticker" aria-hidden="true">
+  <div class="ticker-track" id="tickerTrack">
+    <span>TRANSPLANT</span><i>▸</i><span>WEED</span><i>▸</i><span>SPRAY</span><i>▸</i><span>POLLINATE</span><i>▸</i>
+    <span>QUICK-SWAP MODULES</span><i>▸</i><span>ESP32 REAL-TIME</span><i>▸</i><span>AI ASSIST LAYER</span><i>▸</i>
+    <span>8/10 SUCCESS GATE</span><i>▸</i><span>BDT 24,774 BUILD</span><i>▸</i>
+  </div>
+</div>
+
+<!-- ============ 01 OVERVIEW ============ -->
+<section class="sec" id="overview">
+  <div class="wrap">
+    <header class="sec-head" data-reveal-group>
+      <p class="sec-eyebrow mono">// 01 — OVERVIEW</p>
+      <h2>Why build a farm robot<br>on a student budget?</h2>
+    </header>
+    <div class="ov-grid">
+      <div class="ov-main" data-reveal-group>
+        <p class="lead">Vegetable farming on Bangladeshi raised beds runs on repetitive, hard-to-hire labour:
+        transplanting nursery seedlings, hoeing weeds row by row, spraying only where a problem exists,
+        tending plants through the season. Machines that automate this exist — the FarmDroid FD20 seeds and
+        weeds with RTK-GNSS — but they cost more than the land they work.</p>
+        <p>CropGuard AI is our answer to a narrower question: <b>what useful subset of vegetable-care robotics
+        can a small team buy, build and maintain for ~৳25,000?</b> Not a dashboard-only "smart agriculture"
+        demo, and not an autonomous tractor — a physically working, multi-operation robot whose every claimed
+        capability can be shown live, repeated and measured on demonstration day. An ESP32 owns real-time
+        motion and safety; a laptop supplies AI perception strictly as an assist layer; a manual mode is
+        mandatory, so no demonstration ever depends on AI availability.</p>
+        <ul class="ticks">
+          <li><b>One chassis, keyed quick-change interface</b> — a resistor-coded connector tells the base which tool is docked, and it refuses unsafe actuation if a module is absent or misidentified.</li>
+          <li><b>Evidence over slogans</b> — every headline feature is engineered to pass five acceptance tests and the 8/10 consecutive-trial gate, with failures recorded.</li>
+          <li><b>Safe demo protocol</b> — public demonstrations run with water and food dye only, never agrochemicals.</li>
+        </ul>
+      </div>
+      <aside class="ov-side" data-reveal-group>
+        <div class="panel honest">
+          <p class="panel-kicker mono">HONEST SCOPE</p>
+          <div class="honest-row"><span class="ok">YES</span><p>Calibrated for one brinjal raised-bed scenario; relative wheel-encoder odometry; assist-level AI with manual fallback; ESP32 does all safety-critical timing.</p></div>
+          <div class="honest-row"><span class="no">NOT</span><p>No centimetre-level absolute positioning claims; no autonomous navigation in open field; no agrochemicals at the booth; not universal across crops or weather.</p></div>
+        </div>
+        <div class="panel">
+          <p class="panel-kicker mono">STANDING ON</p>
+          <ul class="ref-list mono">
+            <li><a href="https://farmdroid.com/products/farmdroid-fd20/" target="_blank" rel="noopener">FarmDroid FD20 <span>seeding + GPS weeding, DK</span></a></li>
+            <li><a href="https://www.naro.go.jp/english/topics/laboratory/iam/173138.html" target="_blank" rel="noopener">NARO tomato robot <span>AI de-leafing, JP · 2026</span></a></li>
+            <li><a href="https://doi.org/10.1016/j.compag.2025.110365" target="_blank" rel="noopener">Spot-spraying study <span>sugarcane, 2025</span></a></li>
+          </ul>
+        </div>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 02 OPERATIONS ============ -->
+<section class="sec" id="features">
+  <div class="wrap">
+    <header class="sec-head" data-reveal-group>
+      <p class="sec-eyebrow mono">// 02 — FIELD OPERATIONS</p>
+      <h2>Four operations, one dock</h2>
+      <p class="sec-sub">Each tool module carries its own camera offset, tool offset and working-height
+      calibration. Swap takes seconds — no rewiring, ever.</p>
+    </header>
+
+    <article class="op-panel" data-reveal>
+      <div class="op-head">
+        <span class="op-num mono">01</span>
+        <div><h3>Automated seedling transplanting</h3>
+        <p>Three MG996R servos drive the module: two close compliant gripper fingers, one runs a winch lift over a pulley. The gripper lifts uniform plugs from a 105-cell tray and places them into marked bed holes — every outcome logged for the Week-3 gate.</p></div>
+      </div>
+      <div class="op-meta mono" data-reveal-group>
+        <span>pick success %</span><span>placement error · mm</span><span>cycle time</span><span>seedling damage %</span>
+        <span class="warn">highest risk · W3 gate → seed-dispensing fallback</span>
+      </div>
+      <figure class="print" data-reveal><img src="assets/fc_transplant.jpg" alt="Pick-and-place state flowchart: descend, grip, lift, traverse, place, log" loading="lazy"><figcaption class="mono">FIG — pick-and-place cycle as the firmware implements it</figcaption></figure>
+    </article>
+
+    <article class="op-panel" data-reveal>
+      <div class="op-head">
+        <span class="op-num mono">02</span>
+        <div><h3>Crop-aware mechanical weeding</h3>
+        <p>An adjustable sweep blade with a hard depth stop removes weed targets along the bed. Crop-safe zones are sized wider than the measured total positioning uncertainty — the robot skips rather than risks a seedling.</p></div>
+      </div>
+      <div class="op-meta mono" data-reveal-group>
+        <span>weed removal %</span><span>missed weeds</span><span>crop damage %</span><span>tool depth consistency</span>
+        <span class="warn">medium-high risk</span>
+      </div>
+      <figure class="print" data-reveal><img src="assets/fc_weed.jpg" alt="Weeding loop flowchart: advance, detect, check safe zone, cut or skip, row end check" loading="lazy"><figcaption class="mono">FIG — weeding loop with crop-safe-zone check</figcaption></figure>
+    </article>
+
+    <article class="op-panel" data-reveal>
+      <div class="op-head">
+        <span class="op-num mono">03</span>
+        <div><h3>AI-guided targeted spraying</h3>
+        <p>The camera designates targets; the ESP32 fires a 12&nbsp;V peristaltic pump in metered pulses — dyed water only at the booth. Judged against a blanket-spray baseline on the same plot: same weeds, less liquid.</p></div>
+      </div>
+      <div class="op-meta mono" data-reveal-group>
+        <span>target hit %</span><span>non-target spray %</span><span>liquid per target</span><span>savings vs blanket</span>
+        <span class="warn">medium risk</span>
+      </div>
+      <figure class="print" data-reveal><img src="assets/fc_spray.jpg" alt="Spot spraying flowchart: scan, detect, aim, metered pulse, verify, continue" loading="lazy"><figcaption class="mono">FIG — detect → aim → metered pulse → verify</figcaption></figure>
+    </article>
+
+    <article class="op-panel" data-reveal>
+      <div class="op-head">
+        <span class="op-num mono">04</span>
+        <div><h3>Pollination assist <span class="alt">/ earthing-up fallback</span></h3>
+        <p>A vibration probe on open brinjal flowers releases pollen, measured by deposition count on black cards against an untouched control. If the Week-5 proof-of-concept gate fails, the pre-priced fallback ships instead: twin ridger blades mounding soil at plant bases.</p></div>
+      </div>
+      <div class="op-meta mono" data-reveal-group>
+        <span>flowers contacted %</span><span>pollen deposition count</span><span>flower damage %</span><span>mound consistency</span>
+        <span class="warn">W5 PoC gate decides</span>
+      </div>
+    </article>
+
+    <div class="gate-sim" data-reveal>
+      <div class="gate-copy">
+        <span class="gate-badge mono">8/10</span>
+        <p><b>The gate.</b> An operation only counts as a feature after it succeeds in at least 8 of 10
+        consecutive trials under showcase conditions — live, observable, repeatable, technically deep and
+        quantifiable. Every failure is written down.</p>
+        <button class="btn btn-ghost" id="gateRun" type="button">run a mock trial set</button>
+        <p class="gate-note mono">illustrative scoring — real trials begin Week 8</p>
+      </div>
+      <div class="gate-rows mono" id="gateRows" aria-live="polite">
+        <div class="g-row"><span class="g-n">T1</span><span class="g-m">pick success · 8/10</span><span class="g-res">—</span></div>
+        <div class="g-row"><span class="g-n">T2</span><span class="g-m">cycle time · 6.2 s</span><span class="g-res">—</span></div>
+        <div class="g-row"><span class="g-n">T3</span><span class="g-m">placement error · 11 mm</span><span class="g-res">—</span></div>
+        <div class="g-row"><span class="g-n">T4</span><span class="g-m">seedling damage · 1%</span><span class="g-res">—</span></div>
+        <div class="g-row"><span class="g-n">T5</span><span class="g-m">weed removal · 8/10</span><span class="g-res">—</span></div>
+        <div class="g-row"><span class="g-n">T6</span><span class="g-m">crop damage · 1%</span><span class="g-res">—</span></div>
+        <div class="g-row"><span class="g-n">T7</span><span class="g-m">missed weeds · 1 in row</span><span class="g-res">—</span></div>
+        <div class="g-row"><span class="g-n">T8</span><span class="g-m">target hit · 8/10</span><span class="g-res">—</span></div>
+        <div class="g-row"><span class="g-n">T9</span><span class="g-m">liquid per target · 2.4 ml</span><span class="g-res">—</span></div>
+        <div class="g-row"><span class="g-n">T10</span><span class="g-m">savings vs blanket · 58%</span><span class="g-res">—</span></div>
+        <div class="g-verdict" id="gateVerdict">awaiting trial data — press run</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 03 SYSTEM ============ -->
+<section class="sec" id="system">
+  <div class="wrap">
+    <header class="sec-head" data-reveal-group>
+      <p class="sec-eyebrow mono">// 03 — SYSTEM ARCHITECTURE</p>
+      <h2>Real-time ESP32, assist-level AI</h2>
+      <p class="sec-sub">Control and safety never wait on a neural network. The laptop suggests;
+      the microcontroller decides — and a logic-rated e-stop cuts actuation paths first.</p>
+    </header>
+
+    <div class="arch-scroll" data-reveal>
+      <svg class="arch" viewBox="0 0 1050 500" role="img" aria-label="System architecture: cameras feed laptop AI over Wi-Fi to ESP32, which drives BTS7960 motor drivers, servos and pump from a fused 12 V battery">
+        <defs>
+          <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0 0 L10 5 L0 10 z" fill="var(--leaf)"></path>
+          </marker>
+          <marker id="arrP" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0 0 L10 5 L0 10 z" fill="var(--amber)"></path>
+          </marker>
+        </defs>
+
+        <!-- column labels -->
+        <text x="115" y="30" class="an-col mono">SENSE</text>
+        <text x="430" y="30" class="an-col mono">THINK</text>
+        <text x="715" y="30" class="an-col mono">CONTROL</text>
+        <text x="905" y="30" class="an-col mono">ACTUATE</text>
+
+        <!-- nodes -->
+        <g class="an-node"><rect x="30" y="52" width="170" height="52" rx="4"/><text x="46" y="74" class="an-t">USB webcam</text><text x="46" y="92" class="an-s">laptop reused · BDT 0</text></g>
+        <g class="an-node"><rect x="30" y="128" width="170" height="52" rx="4"/><text x="46" y="150" class="an-t">ESP32-CAM</text><text x="46" y="168" class="an-s">optional 2nd view</text></g>
+        <g class="an-node"><rect x="330" y="66" width="200" height="72" rx="4"/><text x="346" y="92" class="an-t">Laptop · AI perception</text><text x="346" y="112" class="an-s">detect → classify → target</text></g>
+        <g class="an-node"><rect x="620" y="66" width="190" height="72" rx="4"/><text x="636" y="92" class="an-t">ESP32 DevKit V1</text><text x="636" y="112" class="an-s">motion · safety · e-stop IRQ</text></g>
+        <g class="an-node"><rect x="860" y="42" width="112" height="46" rx="4"/><text x="874" y="62" class="an-t">BTS7960 ×2</text><text x="874" y="78" class="an-s">43 A H-bridge</text></g>
+        <g class="an-node"><rect x="860" y="112" width="112" height="46" rx="4"/><text x="874" y="132" class="an-t">37GB motors</text><text x="874" y="148" class="an-s">200 RPM · 2WD</text></g>
+        <g class="an-node"><rect x="860" y="182" width="112" height="46" rx="4"/><text x="874" y="202" class="an-t">MG996R ×4</text><text x="874" y="218" class="an-s">gripper · winch · blade</text></g>
+        <g class="an-node"><rect x="860" y="252" width="112" height="46" rx="4"/><text x="874" y="272" class="an-t">Peristaltic pump</text><text x="874" y="288" class="an-s">metered pulse</text></g>
+
+        <!-- power nodes -->
+        <g class="an-node pwr"><rect x="30" y="380" width="150" height="50" rx="4"/><text x="44" y="402" class="an-t">12 V 7 Ah SLA</text><text x="44" y="420" class="an-s">45 min = 19% cap</text></g>
+        <g class="an-node pwr"><rect x="250" y="380" width="190" height="50" rx="4"/><text x="264" y="402" class="an-t">20 A fuse · star gnd</text><text x="264" y="420" class="an-s">branch fusing 10/5/5/2 A</text></g>
+        <g class="an-node pwr"><rect x="510" y="380" width="160" height="50" rx="4"/><text x="524" y="402" class="an-t">LM2596 → 5 V logic</text><text x="524" y="420" class="an-s">bulk caps vs brownout</text></g>
+        <g class="an-node pwr"><rect x="730" y="380" width="150" height="50" rx="4"/><text x="744" y="402" class="an-t">UBEC servo rail</text><text x="744" y="420" class="an-s">5 A isolated</text></g>
+        <g class="an-node estop"><rect x="250" y="452" width="190" height="36" rx="4"/><text x="264" y="476" class="an-t">E-STOP 16 mm · logic-rated</text></g>
+
+        <!-- signal links -->
+        <g class="an-links">
+          <path class="lk" d="M200 78 C 260 78 270 92 330 92"/>
+          <path class="lk" d="M200 154 C 260 154 270 112 330 112"/>
+          <path class="lk lk-wifi" d="M530 102 L 620 102"/>
+          <path class="lk" d="M810 92 C 838 92 840 68 860 65"/>
+          <path class="lk" d="M916 88 L 916 112"/>
+          <path class="lk" d="M810 116 C 845 140 830 205 860 205"/>
+          <path class="lk" d="M810 130 C 850 220 820 275 860 275"/>
+          <path class="lk lk-estop" d="M440 470 L 690 470 L 690 138"/>
+        </g>
+        <!-- power links -->
+        <g class="an-links pwr">
+          <path class="lk" d="M180 405 L 250 405"/>
+          <path class="lk" d="M440 405 L 510 405"/>
+          <path class="lk" d="M440 398 C 480 380 660 350 730 398"/>
+          <path class="lk" d="M345 380 L 345 340 C 345 300 560 138 620 138"/>
+          <path class="lk" d="M345 430 C 350 448 700 448 720 300 C 726 280 750 240 860 220" opacity=".0"/>
+          <path class="lk" d="M440 430 C 520 440 640 380 660 200 C 666 160 800 70 860 60" opacity=".0"/>
+        </g>
+        <!-- labels -->
+        <text x="238" y="70" class="an-lbl mono">frame</text>
+        <text x="548" y="92" class="an-lbl mono">Wi-Fi</text>
+        <text x="822" y="48" class="an-lbl mono">PWM</text>
+        <text x="921" y="104" class="an-lbl mono">→</text>
+        <text x="188" y="392" class="an-lbl mono">12 V</text>
+        <text x="700" y="330" class="an-lbl mono" fill="#e4645c">enable</text>
+        <text x="470" y="428" class="an-lbl mono">5 V</text>
+      </svg>
+      <p class="arch-note mono">Fig — signal chain (green) vs power chain (amber). The e-stop switches driver enable lines and raises an ESP32 interrupt; it never breaks motor current.</p>
+    </div>
+
+    <div class="sys-duo">
+      <figure class="print" data-reveal><img src="assets/fc_modes.jpg" alt="Operating mode state flow: manual default, assist, fault, reset" loading="lazy"><figcaption class="mono">FIG — operating modes · manual is default and fallback</figcaption></figure>
+      <figure class="print" data-reveal><img src="assets/circuit_power.jpg" alt="Power distribution wiring: fused branches, UBEC servo rail, buck converter, e-stop on enable lines" loading="lazy"><figcaption class="mono">FIG — power distribution &amp; protection wiring</figcaption></figure>
+    </div>
+
+    <div class="mode-strip" data-reveal-group>
+      <div class="mode"><span class="mono">MANUAL</span><p>default &amp; fallback — always drivable</p></div>
+      <div class="mode"><span class="mono">ASSIST</span><p>laptop AI designates, operator confirms</p></div>
+      <div class="mode danger"><span class="mono">E-STOP</span><p>instant, wired, rehearsed recovery</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 04 HARDWARE ============ -->
+<section class="sec" id="parts">
+  <div class="wrap">
+    <header class="sec-head" data-reveal-group>
+      <p class="sec-eyebrow mono">// 04 — BILL OF MATERIALS</p>
+      <h2>Chosen by calculation,<br>priced line by line</h2>
+      <p class="sec-sub">Every number below comes from a named Bangladesh retailer check —
+      TechShopBD, RoboticsBD, Dream RC, BDTronics, ElectroxBD — dated 26 Nov 2026.</p>
+    </header>
+
+    <div class="parts-grid" data-reveal-group>
+      <figure class="part-card"><img src="assets/comp_esp32.jpg" alt="ESP32 DevKit V1 board" loading="lazy"><figcaption><b>ESP32 DevKit V1</b><span class="mono">dual-core 240 MHz · Wi-Fi · LEDC PWM — ৳520</span></figcaption></figure>
+      <figure class="part-card"><img src="assets/comp_bts7960.jpg" alt="BTS7960 motor driver board" loading="lazy"><figcaption><b>BTS7960 43 A driver ×2</b><span class="mono">H-bridge · over-temp protection — ৳1,038</span></figcaption></figure>
+      <figure class="part-card"><img src="assets/comp_motor.jpg" alt="37GB geared motor" loading="lazy"><figcaption><b>37GB 12 V motor ×2</b><span class="mono">200 RPM · 10 kg·cm class — ৳1,700</span></figcaption></figure>
+      <figure class="part-card"><img src="assets/comp_servo.jpg" alt="MG996R servo" loading="lazy"><figcaption><b>MG996R servos ×3</b><span class="mono">9.4 kg·cm @ 4.8 V · metal gears — ৳1,062</span></figcaption></figure>
+      <figure class="part-card"><img src="assets/comp_pump.jpg" alt="Peristaltic dosing pump" loading="lazy"><figcaption><b>Peristaltic pump 12 V</b><span class="mono">metered pulse volume — ৳1,230</span></figcaption></figure>
+      <figure class="part-card"><img src="assets/comp_esp32cam.jpg" alt="ESP32-CAM module" loading="lazy"><figcaption><b>ESP32-CAM</b><span class="mono">optional second camera view — ৳1,370 w/ kit</span></figcaption></figure>
+    </div>
+
+    <div class="table-scroll" data-reveal>
+      <table class="bom">
+        <thead><tr><th>Subsystem</th><th>Component</th><th>Qty</th><th>Key specification</th><th class="r">৳</th></tr></thead>
+        <tbody>
+          <tr class="grp"><td colspan="5">Base platform</td></tr>
+          <tr><td></td><td>ESP32 DevKit V1 (WROOM-32)</td><td>1</td><td>dual-core 240 MHz, Wi-Fi, LEDC PWM</td><td class="r">520</td></tr>
+          <tr><td></td><td>BTS7960 43 A motor driver</td><td>2</td><td>H-bridge, over-temperature protection</td><td class="r">1,038</td></tr>
+          <tr><td></td><td>37GB 12 V geared motor, 200 RPM</td><td>2</td><td>class 10 kg·cm floor · 7–20 A stall</td><td class="r">1,700</td></tr>
+          <tr><td></td><td>Wheel encoder kit (IR/magnetic)</td><td>1</td><td>pair for odometry (37GB has none)</td><td class="r">250</td></tr>
+          <tr><td></td><td>100 mm rubber wheels</td><td>2</td><td>torque-optimal on prepared path</td><td class="r">160</td></tr>
+          <tr><td></td><td>50 mm heavy-duty casters</td><td>2</td><td>front/rear support</td><td class="r">560</td></tr>
+          <tr><td></td><td>12 V 7 Ah SLA battery + charger</td><td>1</td><td>45-min session = 19% capacity</td><td class="r">1,750</td></tr>
+          <tr><td></td><td>E-stop 16 mm (logic-rated)</td><td>1</td><td>switches driver enable lines</td><td class="r">130</td></tr>
+          <tr><td></td><td>LM2596 buck + 5 A UBEC</td><td>3</td><td>5 V logic rail + isolated servo rail</td><td class="r">777</td></tr>
+          <tr><td></td><td>Chassis frame (MS/alu) + fasteners</td><td>1</td><td>local workshop fabrication</td><td class="r">3,500</td></tr>
+          <tr><td></td><td>Wiring, fuses, XT60, perfboard, caps</td><td>1</td><td>14 AWG power runs, branch fusing</td><td class="r">940</td></tr>
+          <tr class="grp"><td colspan="5">Module interface</td></tr>
+          <tr><td></td><td>Alu mounting plate + alignment pins</td><td>1</td><td>repeatable datum points</td><td class="r">600</td></tr>
+          <tr><td></td><td>Keyed connector set (XT60 + ID)</td><td>1</td><td>module ID via resistor code</td><td class="r">250</td></tr>
+          <tr class="grp"><td colspan="5">Tool modules</td></tr>
+          <tr><td>Transplanter</td><td>MG996R servos ×3</td><td>3</td><td>9.4 kg·cm @ 4.8 V, metal gears</td><td class="r">1,062</td></tr>
+          <tr><td></td><td>Gripper fingers + compliant pads</td><td>1</td><td>workshop / 3D print</td><td class="r">700</td></tr>
+          <tr><td></td><td>Brackets, guides, 105-cell trays ×2</td><td>1</td><td>uniform plugs for repeatability</td><td class="r">850</td></tr>
+          <tr><td>Weeder</td><td>Sweep blade (tool steel) + MG996R</td><td>1</td><td>adjustable depth stop, guards</td><td class="r">1,604</td></tr>
+          <tr><td>Sprayer</td><td>Peristaltic pump + relay + plumbing</td><td>1</td><td>metered pulse volume</td><td class="r">1,230</td></tr>
+          <tr><td>Fourth module</td><td>Vibration probe + ridger blades + cards</td><td>1</td><td>both candidates priced pre-gate</td><td class="r">1,920</td></tr>
+          <tr class="grp"><td colspan="5">Vision &amp; field</td></tr>
+          <tr><td>AI / camera</td><td>Laptop webcam (reused) + ESP32-CAM</td><td>1</td><td>detection on laptop; 2nd view optional</td><td class="r">1,370</td></tr>
+          <tr><td>Field materials</td><td>Seedlings, soil, dye, spares, reserve</td><td>1</td><td>demo plot consumables + ৳1,000 reserve</td><td class="r">3,700</td></tr>
+          <tr class="total"><td colspan="4">Committed build total</td><td class="r">24,774</td></tr>
+        </tbody>
+      </table>
+      <p class="arch-note mono">Table — major priced components · small hardware abbreviated · sources: TechShopBD, RoboticsBD, Dream RC, BDTronics, ElectroxBD, Tekko, RoboTechShop, TechLand.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 05 PLAN ============ -->
+<section class="sec" id="plan">
+  <div class="wrap">
+    <header class="sec-head" data-reveal-group>
+      <p class="sec-eyebrow mono">// 05 — 10-WEEK PLAN</p>
+      <h2>Riskiest parts first</h2>
+    </header>
+    <div class="timeline" data-reveal-group>
+      <div class="tl-line" aria-hidden="true"></div>
+      <div class="tl-item"><span class="tl-week mono">W1</span><div><h4>Scope freeze</h4><p>Crop, bed geometry, four operations, demo protocol and component envelope confirmed with supervisor.</p></div></div>
+      <div class="tl-item"><span class="tl-week mono">W1–3</span><div><h4>Base platform</h4><p>Chassis, drive, encoders, ESP32, e-stop, regulated power — manual drive working end to end.</p></div></div>
+      <div class="tl-item"><span class="tl-week mono">W2–4</span><div><h4>Module interface</h4><p>Mounting standard, keyed connector, module ID, safe attach/detach procedure.</p></div></div>
+      <div class="tl-item gate"><span class="tl-week mono">W3–5</span><div><h4>Risk-first prototypes <span class="gate-badge mono">GATE W3</span></h4><p>Transplanter gripper bench-tested first: 10 consecutive pick-and-place attempts, failures logged. Fallback locked: precision seed dispensing.</p></div></div>
+      <div class="tl-item"><span class="tl-week mono">W4–7</span><div><h4>Core tool builds</h4><p>Weeder and sprayer mechanisms completed; seeder fallback stays warm if the gate says so.</p></div></div>
+      <div class="tl-item gate"><span class="tl-week mono">W5–8</span><div><h4>AI integration <span class="gate-badge mono">GATE W5</span></h4><p>Camera, dataset/model, calibration, controller validation, manual fallback — plus the Week-5 pollination PoC vs earthing-up decision.</p></div></div>
+      <div class="tl-item"><span class="tl-week mono">W8–10</span><div><h4>System testing</h4><p>Repeat trials, metrics, fault handling, changeover tests, reliability — rehearsed 3-minute demo with 60-second reset.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 06 COST ============ -->
+<section class="sec" id="cost">
+  <div class="wrap">
+    <header class="sec-head" data-reveal-group>
+      <p class="sec-eyebrow mono">// 06 — BUDGET</p>
+      <h2>৳25,000 cap · <span class="mono big-num" data-count="24774" data-prefix="৳">৳0</span> committed</h2>
+      <p class="sec-sub">Three disciplines cut the as-specced ৳28,674 down to ৳24,774 — leaving ৳226 of formal
+      margin before any workshop negotiation.</p>
+    </header>
+    <div class="budget" data-reveal-group>
+      <div class="bud-row"><span class="bud-cat mono">A · shared base platform</span><div class="bud-track"><div class="bud-fill" data-w="47.2"></div></div><span class="bud-val mono">11,698</span></div>
+      <div class="bud-row"><span class="bud-cat mono">B · module interface</span><div class="bud-track"><div class="bud-fill" data-w="3.4"></div></div><span class="bud-val mono">850</span></div>
+      <div class="bud-row"><span class="bud-cat mono">C · transplanter module</span><div class="bud-track"><div class="bud-fill" data-w="11.2"></div></div><span class="bud-val mono">2,762</span></div>
+      <div class="bud-row"><span class="bud-cat mono">D · weeding module</span><div class="bud-track"><div class="bud-fill" data-w="6.5"></div></div><span class="bud-val mono">1,604</span></div>
+      <div class="bud-row"><span class="bud-cat mono">E · sprayer module</span><div class="bud-track"><div class="bud-fill" data-w="5.0"></div></div><span class="bud-val mono">1,230</span></div>
+      <div class="bud-row"><span class="bud-cat mono">F · AI / camera</span><div class="bud-track"><div class="bud-fill" data-w="5.5"></div></div><span class="bud-val mono">1,370</span></div>
+      <div class="bud-row"><span class="bud-cat mono">G · fourth-module reserve</span><div class="bud-track"><div class="bud-fill" data-w="7.8"></div></div><span class="bud-val mono">1,920</span></div>
+      <div class="bud-row"><span class="bud-cat mono">H · plot &amp; consumables</span><div class="bud-track"><div class="bud-fill" data-w="10.9"></div></div><span class="bud-val mono">2,700</span></div>
+      <div class="bud-row amber"><span class="bud-cat mono">+ power-system additions</span><div class="bud-track"><div class="bud-fill" data-w="2.6"></div></div><span class="bud-val mono">640</span></div>
+    </div>
+    <div class="save-strip" data-reveal-group>
+      <span class="save mono">−৳2,300 laptop webcam reused</span>
+      <span class="save mono">−৳1,540 100 mm wheels over 130 mm</span>
+      <span class="save mono">−৳700 pump-pulsed spray, solenoid dropped</span>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 07 TEAM ============ -->
+<section class="sec" id="team">
+  <div class="wrap">
+    <header class="sec-head" data-reveal-group>
+      <p class="sec-eyebrow mono">// 07 — TEAM</p>
+      <h2>Five engineers, one chassis</h2>
+    </header>
+    <div class="team-grid" data-reveal-group>
+      <div class="member"><span class="ava mono">NK</span><h4>Nawaf Al Hussain Khondokar</h4><span class="mono mid">0112420136</span></div>
+      <div class="member"><span class="ava mono">AB</span><h4>Aniruddha Biswas</h4><span class="mono mid">0112420276</span></div>
+      <div class="member"><span class="ava mono">MR</span><h4>Mushfiqur Rahman</h4><span class="mono mid">0112420394</span></div>
+      <div class="member"><span class="ava mono">MH</span><h4>Muhaimen Hoque</h4><span class="mono mid">0112420150</span></div>
+      <div class="member"><span class="ava mono">AA</span><h4>Abdullah Bin Akram</h4><span class="mono mid">0112420131</span></div>
+    </div>
+    <div class="uni-line" data-reveal>
+      <span class="uni-chip"><img src="assets/uiu_logo.png" alt="United International University logo"></span>
+      <p><b>United International University</b> · Electronics Laboratory (EEE 2124) · Department of Electrical and
+      Electronic Engineering · built for the UIU project showcase — where features and hardware carry 40% of the grade.</p>
+    </div>
+  </div>
+</section>
+</main>
+
+<!-- ============ FOOTER ============ -->
+<footer class="foot">
+  <div class="wrap foot-grid">
+    <div>
+      <p class="mono foot-k">// CROPGUARD_AI</p>
+      <p class="foot-p">One base · four operations · measured honestly. Demo protocol: water and food dye only.
+      Wheel-encoder odometry is relative by design — we claim nothing we cannot show.</p>
+    </div>
+    <div class="foot-refs mono">
+      <a href="https://farmdroid.com/products/farmdroid-fd20/" target="_blank" rel="noopener">farmdroid.com/fd20</a>
+      <a href="https://www.naro.go.jp/english/topics/laboratory/iam/173138.html" target="_blank" rel="noopener">naro.go.jp — tomato robot</a>
+      <a href="https://doi.org/10.1007/s42452-025-06736-5" target="_blank" rel="noopener">doi 10.1007/s42452-025-06736-5</a>
+      <a href="https://doi.org/10.1016/j.compag.2025.110365" target="_blank" rel="noopener">doi 10.1016/j.compag.2025.110365</a>
+      <a href="https://www.bamis.gov.bd/en/crops/view/15/" target="_blank" rel="noopener">bamis.gov.bd — brinjal</a>
+    </div>
+    <div class="foot-meta mono">
+      <span>EEE 2124 · Electronics Lab</span>
+      <span>team CropGuard · 2026</span>
+      <a href="CropGuard_AI_Project_Proposal.pdf" target="_blank" rel="noopener">proposal.pdf ↓</a>
+      <a href="https://github.com/nawaf-al-hussain" target="_blank" rel="noopener">github/nawaf-al-hussain</a>
+      <a href="#top">↑ back to top</a>
+    </div>
+  </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/animejs@3.2.2/lib/anime.min.js"></script>
+<script src="js/main.js"></script>
+<script type="module" src="js/robot.js"></script>
+</body>
+</html>
