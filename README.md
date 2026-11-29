@@ -28,6 +28,13 @@ Built with plain HTML/CSS/JS — no build step, no framework:
   The divider values are the real ones (3V3 · 1 kΩ reference · GPIO34 · ID 0x01–0x04); the
   geometry is simplified and labelled as such. Open `dock/` standalone for the full sheet
   layout with instruments, gauge and title block
+- **the rover, drawn (inkworks sheet)** — section 05 embeds two more sheets (`sheets/`, switch
+  with `?m=`): the whole base + transplanter module setting one plug per cycle (grip from the
+  onboard magazine, carry one hole pitch, set, log; wheels and encoder discs roll with true
+  travel, odometry ticks and drift are live readouts, 2WD as per the BOM), and the peristaltic
+  dosing pump metering one slug per roller pass (volumes computed from the real 6 mm tube).
+  Every motion is a closed-form function of one driver angle, so stepping and scrubbing are
+  exact
 - Space Grotesk + IBM Plex Mono via Google Fonts
 - All images and flowcharts live in `assets/`
 
@@ -39,6 +46,9 @@ css/style.css       design system
 js/main.js          anime.js motion system
 js/robot.js         three.js PBR-rendered robot
 dock/               standalone inkworks page: 3D drafting sheet of the tool dock
+sheets/             inkworks shell with two more mechanisms: rover (transplant run) and
+                    pump (peristaltic dosing) - pick with ?m=rover / ?m=pump, embed with
+                    &layout=figure; one mechanism file per machine in js/mechanisms/
 assets/             flowcharts, circuit, component photos, UIU logo, favicon
 .nojekyll           tells GitHub Pages to skip Jekyll processing
 .github/workflows/  optional Pages deployment workflow
