@@ -16,6 +16,11 @@
    are the real spec-sheet values.
    ========================================================================= */
 import { HUES, mod, clamp01, smooth } from '../kit.js';
+import {
+  rpart, panel, aluAngle, screws4,
+  motor37gb, wheel100, caster50, sla7, esp32devkit, bts7960, estop,
+  PM,
+} from '../product.js';
 
 // ---------- dimensions (1 unit = 200 mm) ----------
 const U_MM = 200;
@@ -209,75 +214,72 @@ export default {
     /* ================= the robot (fixed at origin, ground scrolls) ================= */
     const robot = new THREE.Group();
     root.add(robot);
-    const deck = part(box(3.5, 0.1, 2.5), M.alloy);
+    const u = 1 / 200;                    // units per mm (1 unit = 200 mm)
+
+    // chassis: plywood deck on L-angle rails, screwed, gusseted
+    const deck = panel(700, 12, 500, PM.ply, 8);
+    deck.scale.setScalar(u);
     deck.position.set(0, 1.25, 0);
     robot.add(deck);
-    [-1.16, 1.16].forEach((dz) => {
-      const rail = part(box(3.5, 0.18, 0.18), M.steel);
-      rail.position.set(0, 1.05, dz);
+    const deckScrews = screws4(660, 460, 36, 3.4);
+    deckScrews.scale.setScalar(u);
+    deckScrews.position.set(0, 1.282, 0);
+    robot.add(deckScrews);
+    [-1.15, 1.15].forEach((rz) => {
+      const rail = aluAngle(700, 40, 40, 4, PM.alu);
+      rail.scale.setScalar(u);
+      rail.position.set(-0.1, 1.12, rz);
       robot.add(rail);
     });
-    [-1.2, 0, 1.2].forEach((dx) => {
-      const cross = part(box(0.14, 0.14, 2.3), M.steel);
-      cross.position.set(dx, 1.05, 0);
-      robot.add(cross);
+    [-1.2, 0, 1.2].forEach((cx) => {
+      const crossBar = rpart(40, 4, 440, PM.alu, 1);
+      crossBar.scale.setScalar(u);
+      crossBar.position.set(cx, 1.12, 0);
+      robot.add(crossBar);
     });
 
     // drive wheels + encoders (2WD) + casters, as the BOM specifies
-    const tyreGeo = zCyl(0.5, 0.28, 26);
-    const hubGeo = zCyl(0.14, 0.34, 12);
-    const discGeo = zCyl(0.3, 0.03, 20);
     const wheelGs = [], gaugeWheelGs = [];
-    [[1.25, -0.2], [-1.25, -0.2]].forEach(([wz, wx]) => {
-      const wg = new THREE.Group();
-      wg.position.set(wx, WHEEL_R, wz);
-      wg.add(part(tyreGeo, M.rubber));
-      wg.add(part(hubGeo, M.steel, { outline: false }));
-      const disc = part(discGeo, M.ceramic, { edges: 0, outline: false });
-      disc.position.z = wz > 0 ? 0.17 : -0.17;
-      wg.add(disc);
-      const mark = markLine(0.09, 0.12);
-      mark.position.z = wz > 0 ? 0.19 : -0.19;
-      wg.add(mark);
+    [1.25, -1.25].forEach((wz) => {
+      const wg = wheel100();
+      wg.scale.setScalar(u);
+      wg.position.set(-0.2, WHEEL_R, wz);
       robot.add(wg);
       wheelGs.push(wg);
-      const pod = part(box(0.45, 0.5, 0.35), M.dark);
-      pod.position.set(wx - 0.05, 0.5, wz > 0 ? wz - 0.42 : wz + 0.42);
-      robot.add(pod);
+      const motor = motor37gb({ encoder: true });
+      motor.scale.setScalar(u);
+      motor.position.set(-0.2, WHEEL_R, wz > 0 ? wz - 0.175 : wz + 0.175);
+      motor.rotation.y = wz > 0 ? 0 : Math.PI;
+      robot.add(motor);
     });
-    [[1.3], [-1.5]].forEach(([cx]) => {
-      const plate = part(box(0.24, 0.05, 0.24), M.dark);
-      plate.position.set(cx, 0.98, 0);
-      robot.add(plate);
-      const cw = part(zCyl(0.25, 0.16, 16), M.rubber);
-      cw.position.set(cx, 0.25, 0);
-      robot.add(cw);
+    [1.3, -1.5].forEach((cx) => {
+      const c = caster50({ drop: 215 });
+      c.scale.setScalar(u);
+      c.position.set(cx, 1.22, 0);
+      robot.add(c);
     });
 
     // SLA + ESP32 + BTS7960 + e-stop, compressed from the rover sheet
-    const sla = part(box(0.75, 0.47, 0.32), M.dark);
-    sla.position.set(-0.2, 0.85, 0.35);
+    const sla = sla7();
+    sla.scale.setScalar(u);
+    sla.position.set(-0.2, 0.35 + 93.5 * u / 2, 0.35);
     robot.add(sla);
-    const esp = part(box(0.27, 0.05, 0.14), M.valve);
-    esp.position.set(-1.0, 1.33, -0.5);
+    const esp = esp32devkit();
+    esp.scale.setScalar(u);
+    esp.position.set(-1.0, 1.282, -0.5);
     robot.add(esp);
-    const can = part(box(0.12, 0.045, 0.1), M.steel, { outline: false });
-    can.position.set(-1.05, 1.37, -0.5);
-    robot.add(can);
-    const bts = part(box(0.22, 0.1, 0.27), M.valve);
-    bts.position.set(0.2, 1.33, 0.75);
+    const bts = bts7960();
+    bts.scale.setScalar(u);
+    bts.position.set(0.2, 1.282, 0.75);
     robot.add(bts);
-    for (let k = 0; k < 4; k++) {
-      const fin = part(box(0.2, 0.1, 0.02), M.steel, { edges: 0, outline: false });
-      fin.position.set(0.2, 1.42, 0.66 + k * 0.055);
-      robot.add(fin);
-    }
-    const estopBox = part(box(0.16, 0.14, 0.1), M.dark);
-    estopBox.position.set(1.62, 1.85, 0.6);
-    robot.add(estopBox);
-    const mushroom = part(new THREE.SphereGeometry(0.09, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), M.rubber);
-    mushroom.position.set(1.62, 1.92, 0.6);
-    robot.add(mushroom);
+    const estopPost = rpart(16, 120, 16, PM.alu, 2);
+    estopPost.scale.setScalar(u);
+    estopPost.position.set(1.62, 1.6, 0.6);
+    robot.add(estopPost);
+    const estopG = estop();
+    estopG.scale.setScalar(u);
+    estopG.position.set(1.62, 1.9, 0.6);
+    robot.add(estopG);
 
     // laptop (vision) + camera head on the weeder gantry
     const lapLid = part(box(0.62, 0.45, 0.02), M.dark);
@@ -419,7 +421,7 @@ export default {
 
       // wheels roll with true travel
       const spin = -X / WHEEL_R;
-      wheelGs.forEach((wg) => { wg.rotation.z = spin; });
+      wheelGs.forEach((wg) => { wg.spin.rotation.z = spin; });
 
       // blade dive + gauge wheel
       const hy = holderY(f);
