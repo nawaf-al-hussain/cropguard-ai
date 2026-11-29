@@ -8,7 +8,7 @@ Built with plain HTML/CSS/JS — no build step, no framework:
 
 - **[anime.js](https://animejs.com/) v3** — hero letter stagger, scroll reveals, counters,
   SVG architecture draw-in, budget bars, 3D explode-view tweening, gate-sim scoring
-- **[three.js](https://threejs.org/) r160** — the interactive 3D wireframe robot, modelled
+- **[three.js](https://threejs.org/) r160** — the interactive 3D robot (solid PBR product render), modelled
   part-by-part from the BOM (ESP32, BTS7960s, encoder wheels, SLA battery, e-stop, power rail…)
   - drag to orbit · hover any part for a spec label · click to pulse · `explode view`
   - **tool selector** — dock the gripper / sprayer / weeder / seeder module (watch the
@@ -37,7 +37,7 @@ Built with plain HTML/CSS/JS — no build step, no framework:
 index.html          the whole page (content, hand-drawn architecture SVG)
 css/style.css       design system
 js/main.js          anime.js motion system
-js/robot.js         three.js wireframe robot
+js/robot.js         three.js PBR-rendered robot
 dock/               standalone inkworks page: 3D drafting sheet of the tool dock
 assets/             flowcharts, circuit, component photos, UIU logo, favicon
 .nojekyll           tells GitHub Pages to skip Jekyll processing

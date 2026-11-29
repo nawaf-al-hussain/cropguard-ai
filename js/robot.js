@@ -1,10 +1,12 @@
 /* ============================================================
-   CROPGUARD_AI — 3D wireframe robot v2 (three.js)
-   hidden-line wireframe · full BOM detail · 4 swap-in tool modules
-   scripted drive demo: cruise → operate → gate log
+   CROPGUARD_AI — 3D product-render robot v4 (three.js)
+   solid PBR volumes · industrial orange/graphite finish · real shadows
+   profiled lathe solids · swept-tube hoses/cables · lattice truss mast
+   4 swap-in tool modules · scripted drive demo: cruise → operate → gate log
    ============================================================ */
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 const stage = document.getElementById('stage');
 const canvas = document.getElementById('robotCanvas');
@@ -30,9 +32,19 @@ function init() {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.setClearColor(0x000000, 0);
+  /* v4 fidelity: filmic tone mapping + real shadow mapping */
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.15;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   const scene = new THREE.Scene();
   scene.fog = new THREE.Fog(0x0d110e, 320, 640);
+
+  /* v4 fidelity: studio environment — paint and metals get real reflections */
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  pmrem.dispose();
 
   const camera = new THREE.PerspectiveCamera(32, 1, 1, 1200);
   camera.position.set(158, 108, 178);
@@ -58,16 +70,57 @@ function init() {
   /* soft blob contact shadow — audit fix: scene had zero grounding */
   const shadow = new THREE.Mesh(
     new THREE.CircleGeometry(30, 28),
-    new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.32, depthWrite: false })
+    new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.18, depthWrite: false })
   );
   shadow.rotation.x = -Math.PI / 2;
   shadow.scale.set(1.18, 0.78, 1);
   shadow.position.y = 0.06;
   scene.add(shadow);
 
+  /* v4 fidelity: real shadow catcher under the grid — meshes now cast true shadows */
+  const ground = new THREE.Mesh(
+    new THREE.PlaneGeometry(340, 340),
+    new THREE.ShadowMaterial({ opacity: 0.4 })
+  );
+  ground.rotation.x = -Math.PI / 2;
+  ground.position.y = 0.04;
+  ground.receiveShadow = true;
+  scene.add(ground);
+
+  /* v4 fidelity: key light casts real shadows; rim + fill separate silhouettes */
+  scene.add(new THREE.HemisphereLight(0x5a7a66, 0x141a16, 0.5));
+  const keyLight = new THREE.DirectionalLight(0xfff2dd, 1.9);
+  keyLight.position.set(90, 150, 70);
+  keyLight.castShadow = true;
+  keyLight.shadow.mapSize.set(coarse ? 1024 : 2048, coarse ? 1024 : 2048);
+  keyLight.shadow.camera.left = -140;
+  keyLight.shadow.camera.right = 140;
+  keyLight.shadow.camera.top = 90;
+  keyLight.shadow.camera.bottom = -90;
+  keyLight.shadow.camera.near = 20;
+  keyLight.shadow.camera.far = 500;
+  keyLight.shadow.bias = -0.0002;
+  keyLight.shadow.normalBias = 0.04;
+  scene.add(keyLight);
+  const rimLight = new THREE.DirectionalLight(0x6f9d84, 0.75);
+  rimLight.position.set(-100, 60, -90);
+  scene.add(rimLight);
+  const fillLight = new THREE.DirectionalLight(0x8fb89f, 0.35);
+  fillLight.position.set(40, 40, -120);
+  scene.add(fillLight);
+
   /* ---------- groups ---------- */
   const LEAF = 0x7fe08a;
   const AMBER = 0xf0b24a;
+  /* v4 fidelity palette — industrial orange shell over graphite steel */
+  const ORANGE = 0xd96a1e;
+  const SEAM = 0x11161a;          // panel-gap edge lines (replaces the green sketch ink)
+  const FACE_STEEL = 0x3d4448;    // default machined-steel face
+  const FACE_MAP = {              // legacy dark-green fills remapped into the product palette
+    0x0d1410: 0x22282c, 0x111a13: 0x1b2024, 0x111b13: 0x272d31, 0x101812: 0x23282c,
+    0x12190f: 0x23282c, 0x131d14: 0x20262a, 0x11160f: 0x20262a, 0x1a231c: 0x1b2024,
+    0x18220f: 0x262b2f, 0x0f1c14: 0x0f3226, 0x202a22: 0x9aa3aa
+  };
   const robot = new THREE.Group();     // moves during drive demo
   const field = new THREE.Group();     // static world
   scene.add(robot);
@@ -88,19 +141,30 @@ function init() {
     geoms.forEach(function (item) {
       const geo = item.geo;
       const lineMat = new THREE.LineBasicMaterial({
-        color: item.color || LEAF, transparent: true, opacity: item.lo || 0.95
+        color: item.color || SEAM, transparent: true, opacity: item.lo !== undefined ? item.lo : 0.5
       });
       const edges = new THREE.LineSegments(new THREE.EdgesGeometry(geo, item.merge || 12), lineMat);
       g.add(edges);
       mats.push(lineMat);
       if (!opts.edgesOnly) {
-        const faceMat = new THREE.MeshBasicMaterial({
-          color: item.face || 0x0b100c, transparent: true,
-          opacity: item.fo !== undefined ? item.fo : 0.82,
+        /* v4 fidelity: solid PBR paint/steel replaces the translucent sketch fill;
+           legacy dark-green hexes remap into the product palette, fo keeps layering
+           as a brightness tint. Modules stay transparent so dock fades still work. */
+        const rawFace = item.face === undefined ? FACE_STEEL
+          : (FACE_MAP[item.face] !== undefined ? FACE_MAP[item.face] : item.face);
+        const tint = item.fo !== undefined ? (0.62 + 0.42 * item.fo) : 1.04;
+        const faceMat = new THREE.MeshStandardMaterial({
+          color: new THREE.Color(rawFace).multiplyScalar(tint),
+          roughness: item.rough !== undefined ? item.rough : 0.52,
+          metalness: item.metal !== undefined ? item.metal : 0.42,
+          envMapIntensity: 0.6,
+          transparent: !!opts.module, opacity: 1,
           polygonOffset: true, polygonOffsetFactor: 1.2, polygonOffsetUnits: 1.2,
           depthWrite: true
         });
         const mesh = new THREE.Mesh(geo, faceMat);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
         g.add(mesh);
         mats.push(faceMat);
       }
@@ -141,53 +205,102 @@ function init() {
   const BOX = function (w, h, d) { return new THREE.BoxGeometry(w, h, d); };
   const CYL_Z = function (r, h, s) { const g = new THREE.CylinderGeometry(r, r, h, s || 22); g.rotateX(Math.PI / 2); return g; };
   const CYL_X = function (r, h, s) { const g = new THREE.CylinderGeometry(r, r, h, s || 18); g.rotateZ(Math.PI / 2); return g; };
+  const CYL_Y = function (rT, rB, h, s) { return new THREE.CylinderGeometry(rT, rB, h, s || 14); };
+  // revolution solid from a [[radius, y], …] profile — tyres, funnels, lens barrels
+  const LATHE_Y = function (pts, seg) {
+    return new THREE.LatheGeometry(pts.map(function (p) { return new THREE.Vector2(p[0], p[1]); }), seg || 18);
+  };
+  // swept tube through [[x,y,z], …] waypoints — cables, hoses, conduit runs
+  const TUBE = function (pts, r, tub, rad) {
+    const c = new THREE.CatmullRomCurve3(pts.map(function (p) { return new THREE.Vector3(p[0], p[1], p[2]); }));
+    return new THREE.TubeGeometry(c, tub || 20, r, rad || 6, false);
+  };
+  const BLOB = function (r, d) { return new THREE.IcosahedronGeometry(r, d || 0); };
 
   /* ================= ROBOT ================= */
 
-  // chassis frame + deck + cross rails
+  // chassis: frame + deck + cross rails + end gussets + skirt vents + datum pins
   part('Chassis frame', 'Welded MS/aluminium frame — carries every module through keyed datum pins.',
-    [{ geo: BOX(56, 12, 34) }, { geo: BOX(58, 2, 36), off: [0, 7, 0], face: 0x0d1410, fo: 0.9 },
+    [{ geo: BOX(56, 12, 34), face: ORANGE, rough: 0.4, metal: 0.22 }, { geo: BOX(58, 2, 36), off: [0, 7, 0], face: 0x0d1410, fo: 0.9 },
      { geo: BOX(52, 1.5, 2), off: [0, -6.5, 10], face: 0x0d1410, fo: 0.9 },
-     { geo: BOX(52, 1.5, 2), off: [0, -6.5, -10], face: 0x0d1410, fo: 0.9 }],
+     { geo: BOX(52, 1.5, 2), off: [0, -6.5, -10], face: 0x0d1410, fo: 0.9 },
+     { geo: BOX(2, 1.5, 30).rotateZ(0.61).translate(20, -3, 0), lo: 0.8 },
+     { geo: BOX(2, 1.5, 30).rotateZ(-0.61).translate(-20, -3, 0), lo: 0.8 },
+     { geo: BOX(54, 3, 1.2), off: [0, 2.2, 17.6], face: 0x111a13, fo: 0.9 },
+     { geo: BOX(54, 3, 1.2), off: [0, 2.2, -17.6], face: 0x111a13, fo: 0.9 },
+     { geo: BOX(6, 1, 0.6), off: [12, 2.2, 18.3], lo: 0.7, edgesOnly: true },
+     { geo: BOX(6, 1, 0.6), off: [2, 2.2, 18.3], lo: 0.7, edgesOnly: true },
+     { geo: BOX(6, 1, 0.6), off: [-8, 2.2, 18.3], lo: 0.7, edgesOnly: true },
+     { geo: BOX(6, 1, 0.6), off: [12, 2.2, -18.3], lo: 0.7, edgesOnly: true },
+     { geo: BOX(6, 1, 0.6), off: [2, 2.2, -18.3], lo: 0.7, edgesOnly: true },
+     { geo: BOX(6, 1, 0.6), off: [-8, 2.2, -18.3], lo: 0.7, edgesOnly: true },
+     { geo: CYL_Y(0.9, 0.9, 2.4, 8), off: [24, 8.6, 13], edgesOnly: true },
+     { geo: CYL_Y(0.9, 0.9, 2.4, 8), off: [24, 8.6, -13], edgesOnly: true },
+     { geo: CYL_Y(0.9, 0.9, 2.4, 8), off: [-24, 8.6, 13], edgesOnly: true },
+     { geo: CYL_Y(0.9, 0.9, 2.4, 8), off: [-24, 8.6, -13], edgesOnly: true }],
     [0, 18, 0], [0, 0, 0]);
 
-  // 4 drive wheels: tyre + hub + encoder disc (spin), gearbox pod + axle (fixed)
+  // 4 drive wheels: profiled lathe tyre + spoked rim + bolt circle + encoder disc; gearbox pod + cable
   const wheelDesc = '37GB 200 RPM geared motor, 10 kg·cm class — IR encoder disc feeds relative odometry.';
+  const TYRE = LATHE_Y([[4.4, -3.4], [9.6, -3.4], [11, -2.2], [11.4, 0], [11, 2.2], [9.6, 3.4], [4.4, 3.4]], 22).rotateX(Math.PI / 2);
+  const SPOKE = function (a) { return BOX(1.3, 6.2, 1.0).translate(0, 5.7, 0).rotateZ(a); };
   [[20, 21], [20, -21], [-20, 21], [-20, -21]].forEach(function (p) {
     const dirX = p[0] > 0 ? 1 : -1, dirZ = p[1] > 0 ? 1 : -1;
     wheelRecs.push(part('Drive wheel + encoder', wheelDesc,
-      [{ geo: CYL_Z(11, 7), merge: 26 }, { geo: CYL_Z(3.4, 9), off: [0, 0, dirZ * 1.6], fo: 0.9 },
-       { geo: CYL_Z(5.5, 0.9), off: [0, 0, -dirZ * 4.4], color: AMBER, lo: 1, fo: 0.9, face: 0x1a1408 },
-       { geo: BOX(20.6, 1.1, 1.1), lo: 0.85 },
-       { geo: BOX(20.6, 1.1, 1.1).rotateZ(Math.PI / 4), lo: 0.85 }],
+      [{ geo: TYRE, merge: 25, face: 0x17191c, rough: 0.92, metal: 0.08 },
+       { geo: CYL_Z(4.4, 6.6, 18) },
+       { geo: CYL_Z(1.5, 0.7, 10), off: [0, 0, 3.3], fo: 0.9, face: ORANGE, rough: 0.4 },
+       { geo: CYL_Z(2.2, 9, 12), edgesOnly: true, merge: 30 },
+       { geo: CYL_Z(0.7, 0.7, 6).translate(0, 0, 3.1), off: [2.9, 0, 0], edgesOnly: true },
+       { geo: CYL_Z(0.7, 0.7, 6).translate(0, 0, 3.1), off: [0, 2.9, 0], edgesOnly: true },
+       { geo: CYL_Z(0.7, 0.7, 6).translate(0, 0, 3.1), off: [-2.9, 0, 0], edgesOnly: true },
+       { geo: CYL_Z(0.7, 0.7, 6).translate(0, 0, 3.1), off: [0, -2.9, 0], edgesOnly: true },
+       { geo: SPOKE(0), lo: 0.9 },
+       { geo: SPOKE(1.257), lo: 0.9 },
+       { geo: SPOKE(2.513), lo: 0.9 },
+       { geo: SPOKE(3.770), lo: 0.9 },
+       { geo: SPOKE(5.027), lo: 0.9 },
+       { geo: CYL_Z(5.4, 0.8, 20), off: [0, 0, -dirZ * 4.6], color: AMBER, lo: 1, fo: 0.9, face: 0x1a1408, merge: 22 }],
       [p[0], 11, p[1]], [dirX * 8, 0, dirZ * 20]));
     part('Gearbox pod', '37GB gearbox inline with the wheel — 200 RPM at 12 V under load.',
-      [{ geo: BOX(8, 9, 5) }, { geo: CYL_Z(1.4, 9) }],
+      [{ geo: BOX(8, 9, 5) },
+       { geo: CYL_Z(2.4, 6.2, 14), off: [0, 0, dirZ * 3.0], fo: 0.9 },
+       { geo: TUBE([[0, 4.8, -1.6], [1.2, 5.8, -2.6], [2.4, 5.2, -3.6], [2.8, 4.0, -4.0]], 0.4, 10, 5), lo: 0.7 }],
       [p[0], 11, p[1] - dirZ * 6.8], [dirX * 8, 0, dirZ * 12], { noRec: true });
   });
 
-  // casters front / rear
+  // casters front / rear — mounting plate + fork arms + wheel
   part('Casters', '50 mm heavy-duty casters — front/rear support on the prepared demo path.',
-    [{ geo: BOX(6, 1.2, 6), off: [0, 7, 0] }, { geo: CYL_Z(3.5, 2.6) }],
+    [{ geo: BOX(6, 1.2, 6), off: [0, 7, 0] },
+     { geo: BOX(1.1, 3.2, 4.4), off: [2.0, 5.0, 0], fo: 0.9 },
+     { geo: BOX(1.1, 3.2, 4.4), off: [-2.0, 5.0, 0], fo: 0.9 },
+     { geo: CYL_X(2.5, 2.0, 14), off: [0, 3.6, 0], fo: 0.9 }],
     [26, 3.5, 0], [14, 0, 0]);
   part('Casters', '50 mm heavy-duty casters — front/rear support on the prepared demo path.',
-    [{ geo: BOX(6, 1.2, 6), off: [0, 7, 0] }, { geo: CYL_Z(3.5, 2.6) }],
+    [{ geo: BOX(6, 1.2, 6), off: [0, 7, 0] },
+     { geo: BOX(1.1, 3.2, 4.4), off: [2.0, 5.0, 0], fo: 0.9 },
+     { geo: BOX(1.1, 3.2, 4.4), off: [-2.0, 5.0, 0], fo: 0.9 },
+     { geo: CYL_X(2.5, 2.0, 14), off: [0, 3.6, 0], fo: 0.9 }],
     [-26, 3.5, 0], [-14, 0, 0]);
 
-  // SLA battery under deck
+  // SLA battery under deck — terminals + carry bar + label plate
   part('12 V 7 Ah SLA battery', '45-minute demo session = 19% of capacity — sized by calculation, not guesswork.',
-    [{ geo: BOX(16, 10, 18) },
-     { geo: new THREE.CylinderGeometry(1, 1, 1.6, 10), off: [-5.5, 5.8, 3], fo: 0.9 },
-     { geo: new THREE.CylinderGeometry(1, 1, 1.6, 10), off: [-5.5, 5.8, -3], fo: 0.9 }],
+    [{ geo: BOX(16, 10, 18), face: 0x191d21, rough: 0.58, metal: 0.3 },
+     { geo: CYL_Y(1, 1, 1.6, 10), off: [-5.5, 5.8, 3], fo: 0.9, color: AMBER, lo: 1 },
+     { geo: CYL_Y(1, 1, 1.6, 10), off: [-5.5, 5.8, -3], fo: 0.9, color: AMBER, lo: 1 },
+     { geo: BOX(10, 1, 2.6), off: [0, 5.8, 0], edgesOnly: true },
+     { geo: BOX(0.4, 6.4, 12), off: [8.1, 0, 0], face: 0x18220f, fo: 0.85, lo: 0.8 }],
     [-8, 7, 0], [0, -10, 0]);
 
-  // ESP32 DevKit V1 on deck
+  // ESP32 DevKit V1 on deck — shield can + USB port + pin header row
   part('ESP32 DevKit V1', 'Dual-core 240 MHz — owns motion, safety timing and the e-stop interrupt. AI never touches safety.',
-    [{ geo: BOX(10, 1.4, 6.5) },
+    [{ geo: BOX(10, 1.4, 6.5), face: 0x0f1c14 },
      { geo: BOX(9, 1.6, 0.8), off: [0, 0.4, 2.9], fo: 0.9 },
      { geo: BOX(9, 1.6, 0.8), off: [0, 0.4, -2.9], fo: 0.9 },
+     { geo: BOX(4.6, 1.3, 3.6), off: [-1.4, 1.35, 0], face: 0x202a22, fo: 0.95 },
      { geo: BOX(1.6, 1.2, 2), off: [5.6, 0, 0], fo: 0.9 },
-     { geo: BOX(1.4, 0.7, 1.6), off: [-4.4, 0.9, 0], color: AMBER, lo: 1 }],
+     { geo: BOX(1.4, 0.7, 1.6), off: [-4.4, 0.9, 0], color: AMBER, lo: 1 },
+     { geo: BOX(0.9, 1.4, 6.4), off: [3.9, 1.1, 0], edgesOnly: true }],
     [8, 26.4, -6], [0, 16, 0]);
 
   // BTS7960 drivers with heat sinks
@@ -195,13 +308,17 @@ function init() {
     [{ geo: BOX(8, 1.2, 6) },
      { geo: BOX(7.4, 1.1, 0.5), off: [0, 1.0, 1.3], fo: 0.9 },
      { geo: BOX(7.4, 1.1, 0.5), off: [0, 1.0, 0], fo: 0.9 },
-     { geo: BOX(7.4, 1.1, 0.5), off: [0, 1.0, -1.3], fo: 0.9 }],
+     { geo: BOX(7.4, 1.1, 0.5), off: [0, 1.0, -1.3], fo: 0.9 },
+     { geo: BOX(1.6, 1.4, 2.2), off: [3.4, 1.3, 0], fo: 0.9 },
+     { geo: BOX(1.6, 1.4, 2.2), off: [-3.4, 1.3, 0], fo: 0.9 }],
     [0, 26.2, 9], [0, 20, 14]);
   part('BTS7960 43 A drivers', 'IBT-2 H-bridges — one per motor side, enable lines wired to the e-stop loop.',
     [{ geo: BOX(8, 1.2, 6) },
      { geo: BOX(7.4, 1.1, 0.5), off: [0, 1.0, 1.3], fo: 0.9 },
      { geo: BOX(7.4, 1.1, 0.5), off: [0, 1.0, 0], fo: 0.9 },
-     { geo: BOX(7.4, 1.1, 0.5), off: [0, 1.0, -1.3], fo: 0.9 }],
+     { geo: BOX(7.4, 1.1, 0.5), off: [0, 1.0, -1.3], fo: 0.9 },
+     { geo: BOX(1.6, 1.4, 2.2), off: [3.4, 1.3, 0], fo: 0.9 },
+     { geo: BOX(1.6, 1.4, 2.2), off: [-3.4, 1.3, 0], fo: 0.9 }],
     [0, 26.2, -9], [0, 20, -14]);
 
   // power regulation: buck, UBEC, fuse block
@@ -212,22 +329,53 @@ function init() {
      { geo: BOX(0.9, 0.9, 0.9), off: [-6.5, 1.2, 2.2], color: AMBER, lo: 1 },
      { geo: BOX(0.9, 0.9, 0.9), off: [-6.5, 1.2, 0.7], color: AMBER, lo: 1 },
      { geo: BOX(0.9, 0.9, 0.9), off: [-6.5, 1.2, -0.8], color: AMBER, lo: 1 },
-     { geo: BOX(0.9, 0.9, 0.9), off: [-6.5, 1.2, -2.3], color: AMBER, lo: 1 }],
+     { geo: BOX(0.9, 0.9, 0.9), off: [-6.5, 1.2, -2.3], color: AMBER, lo: 1 },
+     { geo: TUBE([[6.5, 0.8, 2], [8.2, 1.8, 2.2], [9.4, 1.2, 2.4]], 0.35, 8, 5), lo: 0.7 }],
     [12, 26.3, 2], [0, 22, 0]);
 
-  // e-stop on rear corner
+  // e-stop on rear corner — mushroom + guard ring + back box
   part('E-stop · logic-rated', '16 mm mushroom — switches driver ENABLE lines and raises an ESP32 interrupt. Never breaks motor current.',
     [{ geo: CYL_Z(1.2, 3) },
+     { geo: new THREE.TorusGeometry(2.5, 0.35, 6, 20).rotateY(Math.PI / 2), off: [1.2, 0, 0], color: AMBER, lo: 1, edgesOnly: true },
      { geo: new THREE.SphereGeometry(2.3, 14, 10), color: AMBER, lo: 1, fo: 0.9, face: 0x1a1408 },
-     { geo: BOX(3.4, 1, 3.4), off: [0, -2.2, 0], fo: 0.9 }],
+     { geo: BOX(3.4, 1, 3.4), off: [0, -2.2, 0], fo: 0.9 },
+     { geo: BOX(3.8, 2.4, 3.8), off: [0, -3.4, 0], fo: 0.9 }],
     [-22, 28.5, 12], [0, 10, 10]);
 
-  // vision mast + camera head + lens + scan frustum
+  // vision mast: lattice truss + camera head + lens stack + scan frustum
   part('Vision mast', 'Camera mast — carries the active module calibration: camera offset + working height.',
-    [{ geo: BOX(5, 24, 5) }], [16, 36, 0], [0, 14, 0]);
+    [{ geo: BOX(0.9, 24, 0.9), off: [1.9, 0, 1.9], lo: 0.9 },
+     { geo: BOX(0.9, 24, 0.9), off: [1.9, 0, -1.9], lo: 0.9 },
+     { geo: BOX(0.9, 24, 0.9), off: [-1.9, 0, 1.9], lo: 0.9 },
+     { geo: BOX(0.9, 24, 0.9), off: [-1.9, 0, -1.9], lo: 0.9 },
+     { geo: BOX(3.8, 0.7, 0.7), off: [0, -8, 1.9], lo: 0.85 },
+     { geo: BOX(3.8, 0.7, 0.7), off: [0, 0, 1.9], lo: 0.85 },
+     { geo: BOX(3.8, 0.7, 0.7), off: [0, 8, 1.9], lo: 0.85 },
+     { geo: BOX(3.8, 0.7, 0.7), off: [0, -8, -1.9], lo: 0.85 },
+     { geo: BOX(3.8, 0.7, 0.7), off: [0, 0, -1.9], lo: 0.85 },
+     { geo: BOX(3.8, 0.7, 0.7), off: [0, 8, -1.9], lo: 0.85 },
+     { geo: BOX(0.7, 0.7, 3.8), off: [1.9, -8, 0], lo: 0.85 },
+     { geo: BOX(0.7, 0.7, 3.8), off: [1.9, 0, 0], lo: 0.85 },
+     { geo: BOX(0.7, 0.7, 3.8), off: [1.9, 8, 0], lo: 0.85 },
+     { geo: BOX(0.7, 0.7, 3.8), off: [-1.9, -8, 0], lo: 0.85 },
+     { geo: BOX(0.7, 0.7, 3.8), off: [-1.9, 0, 0], lo: 0.85 },
+     { geo: BOX(0.7, 0.7, 3.8), off: [-1.9, 8, 0], lo: 0.85 },
+     { geo: BOX(0.5, 7.4, 0.5).rotateZ(0.72).translate(0, 4, 1.9), lo: 0.8 },
+     { geo: BOX(0.5, 7.4, 0.5).rotateZ(-0.72).translate(0, -4, 1.9), lo: 0.8 },
+     { geo: BOX(0.5, 7.4, 0.5).rotateZ(-0.72).translate(0, 4, -1.9), lo: 0.8 },
+     { geo: BOX(0.5, 7.4, 0.5).rotateZ(0.72).translate(0, -4, -1.9), lo: 0.8 },
+     { geo: BOX(7, 1.2, 7), off: [0, 12.4, 0], fo: 0.9 },
+     { geo: BOX(7, 1.2, 7), off: [0, -12.4, 0], fo: 0.9 }],
+    [16, 36, 0], [0, 14, 0]);
   part('Camera head', 'AI perception input — detection runs on the laptop; ESP32 only receives target commands.',
-    [{ geo: BOX(16, 10, 11) }, { geo: CYL_X(3, 4), off: [8.5, 0, 0], fo: 0.9 },
-     { geo: new THREE.TorusGeometry(3.4, 0.6, 8, 24).rotateY(Math.PI / 2), off: [8.5, 0, 0], color: AMBER, lo: 1 }],
+    [{ geo: BOX(16, 10, 11), face: ORANGE, rough: 0.4, metal: 0.22 },
+     { geo: CYL_X(3, 4, 16), off: [8.5, 0, 0], fo: 0.9 },
+     { geo: CYL_X(2.2, 1.4, 14), off: [10.6, 0, 0], edgesOnly: true, merge: 30 },
+     { geo: CYL_X(1.1, 0.7, 10), off: [11.4, 0, 0], face: 0x050a06, fo: 0.95, lo: 1, rough: 0.12, metal: 0.7 },
+     { geo: new THREE.TorusGeometry(3.4, 0.6, 8, 24).rotateY(Math.PI / 2), off: [8.5, 0, 0], color: AMBER, lo: 1 },
+     { geo: BOX(2.2, 2.6, 7.4), off: [-9.1, 0, 0], fo: 0.9 },
+     { geo: BOX(6, 0.8, 8), off: [4, 5.7, 0], face: 0x131d14, fo: 0.9, lo: 0.85 },
+     { geo: TUBE([[-9.1, -1.5, 0], [-10.3, -3.6, 0.4], [-9.9, -5.9, 1.0], [-8.4, -6.6, 1.2]], 0.45, 12, 6), lo: 0.75 }],
     [16, 52, 0], [0, 22, 0]);
 
   // AI scan frustum — apex at the camera lens, widening toward the demo strip
@@ -251,17 +399,26 @@ function init() {
   // Wi-Fi antenna
   part('Wi-Fi antenna', '2.4 GHz link to the laptop AI assist layer — commands in, telemetry out.',
     [{ geo: new THREE.CylinderGeometry(0.55, 0.55, 16, 10), off: [0, 8, 0], lo: 0.85 },
-     { geo: new THREE.SphereGeometry(1.9, 14, 12), off: [0, 17, 0] }],
+     { geo: new THREE.SphereGeometry(1.9, 14, 12), off: [0, 17, 0] },
+     { geo: BOX(3, 1.4, 3), off: [0, -0.7, 0], fo: 0.9 },
+     { geo: new THREE.SphereGeometry(0.55, 8, 6), off: [0, 19.2, 0], color: AMBER, lo: 1, fo: 0.9, face: 0x1a1408 }],
     [-24, 34, -12], [-8, 24, -26]);
 
   /* ================= TOOL MODULES (docked) ================= */
 
   part('Transplanter gripper', '2× MG996R finger servos + servo winch over a pulley — lifts uniform plugs from the 105-cell tray.',
-    [{ geo: BOX(2.5, 8, 2.5) },
-     { geo: BOX(2.2, 7, 2.2), off: [0, -11.5, 4] },
-     { geo: BOX(2.2, 7, 2.2), off: [0, -11.5, -4] },
-     { geo: BOX(1.6, 1, 9.6), off: [0, -8.2, 0], fo: 0.9 },
-     { geo: CYL_X(2, 3.2), off: [0, -2.2, 0], fo: 0.9 },
+    [{ geo: BOX(9, 1.6, 9), face: ORANGE, rough: 0.4, metal: 0.22 },
+     { geo: BOX(1.0, 9.4, 1.4), off: [-3.3, -5.6, 0], lo: 0.9 },
+     { geo: BOX(1.0, 9.4, 1.4), off: [3.3, -5.6, 0], lo: 0.9 },
+     { geo: BOX(7.6, 3.2, 6.4), off: [0, -6.6, 0], fo: 0.92 },
+     { geo: BOX(4.6, 5.2, 4.6), off: [0, -1.6, 0], fo: 0.92 },
+     { geo: CYL_X(1.7, 5.6, 12), off: [0, -9.8, 0], fo: 0.9 },
+     { geo: BOX(1.5, 4.6, 1.5).rotateX(0.44).translate(0, -2.1, 2.7), off: [0, -11.2, 0], lo: 0.95 },
+     { geo: BOX(1.5, 4.6, 1.5).rotateX(-0.44).translate(0, -2.1, -2.7), off: [0, -11.2, 0], lo: 0.95 },
+     { geo: BOX(2.6, 3.6, 1.1), off: [0, -14.8, 3.3], fo: 0.95 },
+     { geo: BOX(2.6, 3.6, 1.1), off: [0, -14.8, -3.3], fo: 0.95 },
+     { geo: CYL_X(0.5, 2.6, 8), off: [0, -14.8, 2.5], edgesOnly: true },
+     { geo: CYL_X(0.5, 2.6, 8), off: [0, -14.8, -2.5], edgesOnly: true },
      { geo: CYL_Z(0.4, 6.4), off: [0, -5.2, 0], lo: 0.8 }],
     [-15, 24, 0], [-44, -12, 0], { module: 'gripper' });
 
@@ -282,8 +439,13 @@ function init() {
   robot.add(plugEdge);
 
   part('Spot sprayer', '12 V peristaltic pump, metered pulses — water + food dye at demos, never agrochemicals.',
-    [{ geo: BOX(12, 8, 10), off: [2, 7, 0] },
-     { geo: CYL_X(2.2, 5), off: [6, 3.2, 3], fo: 0.9 },
+    [{ geo: BOX(12, 8, 10), off: [2, 7, 0], face: ORANGE, rough: 0.36, metal: 0.2 },
+     { geo: BOX(12.6, 1, 10.6), off: [2, 3.4, 0], face: 0x12190f, fo: 0.9, lo: 0.8 },
+     { geo: BOX(12.6, 1, 10.6), off: [2, 10.4, 0], face: 0x12190f, fo: 0.9, lo: 0.8 },
+     { geo: CYL_Y(1.4, 1.4, 1.8, 10), off: [2, 11.8, 0], fo: 0.9 },
+     { geo: CYL_X(2.2, 5, 14), off: [6, 3.2, 3], fo: 0.9 },
+     { geo: BOX(3.4, 3.4, 3.4), off: [6.6, 3.2, -1.2], fo: 0.9 },
+     { geo: TUBE([[6, 5.2, 3], [7.5, 6.5, 2], [8, 8.5, 1], [6.5, 9.6, -1], [3.5, 9.8, -2.5], [2, 8.6, -3.4], [2, 6.2, -3.6], [2, 3.4, -3.6], [2, 1.2, -2.2], [2, -0.6, 1.5], [2, -1.6, 5.0], [2, -1.6, 7.5]], 0.45, 24, 6), lo: 0.8 },
      { geo: BOX(1, 1, 9), off: [2, -1.6, 7.5], fo: 0.9 },
      { geo: new THREE.ConeGeometry(0.9, 2, 8).rotateX(Math.PI), off: [2, -3.2, 10], fo: 0.9 },
      { geo: new THREE.ConeGeometry(0.9, 2, 8).rotateX(Math.PI), off: [2, -3.2, 6], fo: 0.9 }],
@@ -291,44 +453,76 @@ function init() {
 
   part('Mechanical weeder', 'Adjustable sweep blade with hard depth stop — skips inside crop-safe zones, sized wider than odometry error.',
     [{ geo: BOX(2.5, 20, 2.5), off: [0, -10, 0] },
-     { geo: BOX(2.2, 1.2, 14), off: [3, -20, 6], color: 0xd8e8d0, lo: 1, fo: 0.9, face: 0x11160f },
+     { geo: CYL_Y(1.6, 1.6, 3.4, 12), off: [0, 2.6, 0], fo: 0.9 },
+     { geo: new THREE.TorusGeometry(1.4, 0.35, 6, 14).rotateX(Math.PI / 2), off: [0, -8.6, 0], edgesOnly: true },
+     { geo: BOX(3.4, 2.4, 4.4), off: [3, -19.2, 6], fo: 0.92, face: ORANGE, rough: 0.4, metal: 0.22 },
+     { geo: BOX(2.2, 1.2, 14), off: [3, -20, 6], color: 0xd8e8d0, lo: 1, fo: 0.9, face: 0xb9c2c8, rough: 0.28, metal: 0.85 },
+     { geo: BOX(2.4, 0.5, 14.4), off: [3, -21.1, 6], face: 0x1a231c, fo: 0.9, lo: 0.85 },
      { geo: BOX(0.8, 4, 0.8), off: [3, -18.2, 12.2], fo: 0.9 },
      { geo: BOX(0.8, 4, 0.8), off: [3, -18.2, -0.2], fo: 0.9 }],
     [-15, 24, 0], [-30, -6, 0], { module: 'weeder' });
 
   part('Seeder fallback', 'Pre-priced fallback if the W3 transplanter gate fails — metered hopper drops one seed per marked hole.',
-    [{ geo: new THREE.CylinderGeometry(3.2, 6.2, 7, 10), off: [0, -4, 0] },
-     { geo: new THREE.CylinderGeometry(0.9, 0.9, 11, 8), off: [0, -12.5, 0], fo: 0.9 },
+    [{ geo: LATHE_Y([[1.2, 0], [3.4, 1.1], [5.4, 3.1], [6.2, 5.3], [6.2, 6.8], [5.6, 6.8]], 16).translate(0, -10.2, 0), fo: 0.92, face: ORANGE, rough: 0.36, metal: 0.2 },
+     { geo: CYL_Y(6.4, 6.4, 0.8, 16), off: [0, -3.1, 0], fo: 0.9 },
+     { geo: BOX(0.7, 3.6, 0.7).rotateZ(0.26).translate(2.1, -1.8, 0), lo: 0.85 },
+     { geo: BOX(0.7, 3.6, 0.7).rotateZ(0.26).translate(2.1, -1.8, 0).rotateY(2.094), lo: 0.85 },
+     { geo: BOX(0.7, 3.6, 0.7).rotateZ(0.26).translate(2.1, -1.8, 0).rotateY(4.189), lo: 0.85 },
+     { geo: TUBE([[0, -3.4, 0], [0.3, -5.6, 0.2], [0.1, -8.2, 0.05], [0, -11.5, 0]], 0.55, 14, 6), lo: 0.85 },
+     { geo: CYL_Y(1.5, 1.5, 2.6, 12), off: [0, -13.2, 0], fo: 0.9 },
+     { geo: CYL_Y(0.7, 0.7, 2.6, 8), off: [0, -15.6, 0], fo: 0.9 },
      { geo: CYL_Z(1.5, 1), off: [0, -17.6, 0], color: AMBER, lo: 1, fo: 0.9, face: 0x1a1408 }],
     [-15, 24, 0], [-44, -12, 0], { module: 'seeder' });
 
   // quick-swap dock
   part('Quick-swap dock', 'Keyed interface: XT60 power + resistor-coded ID block tells the base which tool is docked.',
     [{ geo: BOX(18, 3, 14), face: 0x101812, fo: 0.9 },
-     { geo: BOX(2.4, 2.4, 2.4), off: [0, 2.6, 0], color: AMBER, lo: 1 }],
+     { geo: BOX(2.4, 2.4, 2.4), off: [0, 2.6, 0], color: AMBER, lo: 1 },
+     { geo: CYL_Y(0.7, 0.7, 2, 8), off: [7.4, 2.4, 5.4], edgesOnly: true },
+     { geo: CYL_Y(0.7, 0.7, 2, 8), off: [-7.4, 2.4, 5.4], edgesOnly: true },
+     { geo: CYL_Y(0.7, 0.7, 2, 8), off: [7.4, 2.4, -5.4], edgesOnly: true },
+     { geo: CYL_Y(0.7, 0.7, 2, 8), off: [-7.4, 2.4, -5.4], edgesOnly: true },
+     { geo: BOX(2.2, 1.2, 3.4), off: [6.6, 2.1, 0], fo: 0.9 },
+     { geo: BOX(2.2, 1.2, 3.4), off: [-6.6, 2.1, 0], fo: 0.9 }],
     [-15, 26, 0], [-26, 6, 0]);
 
   /* ================= FIELD (static) ================= */
 
   part('Raised bed', 'Prepared brinjal bed — the crop row CropGuard services.',
-    [{ geo: BOX(92, 3, 12), face: 0x141209, fo: 0.9 }],
+    [{ geo: BOX(92, 3, 12), face: 0x141209, fo: 0.9 },
+     { geo: BOX(92, 0.5, 1.1), off: [0, 1.6, 3.4], face: 0x1b160b, fo: 0.9, lo: 0.7 },
+     { geo: BOX(92, 0.5, 1.1), off: [0, 1.6, -3.4], face: 0x1b160b, fo: 0.9, lo: 0.7 }],
     [0, 1.5, 32], [0, 0, 0], { field: true, noRec: true });
   part('Raised bed', 'Prepared brinjal bed — the crop row CropGuard services.',
-    [{ geo: BOX(92, 3, 12), face: 0x141209, fo: 0.9 }],
+    [{ geo: BOX(92, 3, 12), face: 0x141209, fo: 0.9 },
+     { geo: BOX(92, 0.5, 1.1), off: [0, 1.6, 3.4], face: 0x1b160b, fo: 0.9, lo: 0.7 },
+     { geo: BOX(92, 0.5, 1.1), off: [0, 1.6, -3.4], face: 0x1b160b, fo: 0.9, lo: 0.7 }],
     [0, 1.5, -32], [0, 0, 0], { field: true, noRec: true });
   part('Demo strip', 'Nursery lane for the showcase: tray in, marked holes out — the 3-minute demo script runs here.',
     [{ geo: BOX(76, 2.5, 8), face: 0x131007, fo: 0.9 }],
     [-6, 1.25, 14], [0, 0, 0], { field: true, noRec: true });
 
-  // brinjal crop plants on beds
+  // corner marker flags on the demo strip
+  [[-43.5, 10.8, 1], [-43.5, 17.2, 1], [31.5, 10.8, -1], [31.5, 17.2, -1]].forEach(function (f) {
+    part('Strip marker', '',
+      [{ geo: CYL_Y(0.18, 0.18, 7, 6).translate(0, 3.5, 0), lo: 0.7 },
+       { geo: new THREE.ConeGeometry(1.1, 2.2, 4).rotateZ(-f[2] * Math.PI / 2).translate(f[2] * 1.1, 5.9, 0), color: AMBER, lo: 1, fo: 0.9, face: 0x1a1408 }],
+      [f[0], 2.6, f[1]], [0, 0, 0], { field: true, noRec: true });
+  });
+
+  // brinjal crop plants on beds — stem + leaf clusters, not bare cones
   const plantDesc = 'Brinjal seedling — raised-bed crop. Crop-safe zones skip rather than risk a seedling.';
   for (let i = 0; i < 7; i++) {
     const x = -24 + i * 8;
     [1, -1].forEach(function (side) {
       const s = 0.8 + ((i * 13 + (side > 0 ? 5 : 0)) % 5) / 10;
       const rec = part('Brinjal crop', plantDesc,
-        [{ geo: new THREE.ConeGeometry(2.6, 7.5, 7), lo: 0.8, face: 0x0a120c, fo: 0.8 }],
-        [x, 3 + 3.75 * s, side * 32], [0, 0, side * 14], { field: true });
+        [{ geo: CYL_Y(0.3, 0.42, 4.2, 6).translate(0, 2.1, 0), lo: 0.85, color: 0x8fce96, face: 0x1d3320 },
+         { geo: BLOB(1.7, 0).scale(1, 0.62, 1).translate(1.15, 3.4, 0.4), fo: 0.85, face: 0x1d4d2a, lo: 0.85, color: LEAF },
+         { geo: BLOB(1.5, 0).scale(1, 0.6, 1).rotateY(1.1).translate(-1.1, 2.8, 0.7), fo: 0.85, face: 0x1d4d2a, lo: 0.85, color: LEAF },
+         { geo: BLOB(1.4, 0).scale(1, 0.58, 1).rotateY(2.3).translate(0.2, 2.3, -1.2), fo: 0.85, face: 0x1d4d2a, lo: 0.85, color: LEAF },
+         { geo: new THREE.ConeGeometry(0.5, 1.4, 5).translate(0, 4.9, 0), fo: 0.9, lo: 0.9, color: LEAF, face: 0x275c33 }],
+        [x, 3.1, side * 32], [0, 0, side * 14], { field: true });
       rec.group.scale.set(s, s, s);
     });
   }
@@ -339,11 +533,14 @@ function init() {
   weedXZ.forEach(function (p, i) {
     const s = 0.75 + (i % 3) * 0.18;
     const rec = part('Weed target', 'Camera-designated weed — the weeder cuts it, the sprayer hits it with a metered pulse.',
-      [{ geo: new THREE.ConeGeometry(1.0, 3.4, 6), lo: 0.9, color: 0x87a186, face: 0x0e130d, fo: 0.85 },
-       { geo: BOX(3.0, 0.4, 0.7), off: [0, 0.5, 0], color: 0x87a186, lo: 0.8 },
-       { geo: BOX(0.7, 0.4, 3.0), off: [0, 1.2, 0], color: 0x87a186, lo: 0.8 }],
-      [p[0], 2.5 + 2.1 * s, p[1]], [0, 0, 0], { field: true });
+      [{ geo: new THREE.ConeGeometry(1.0, 3.4, 6).translate(0, 1.7, 0), lo: 0.9, color: 0x87a186, face: 0x0e130d, fo: 0.85 },
+       { geo: BOX(3.0, 0.4, 0.7).translate(0, 0.9, 0), color: 0x87a186, lo: 0.8, face: 0x18211a },
+       { geo: BOX(0.7, 0.4, 3.0).translate(0, 1.4, 0), color: 0x87a186, lo: 0.8, face: 0x18211a },
+       { geo: BOX(2.4, 0.35, 0.6).rotateY(0.7).translate(0, 1.1, 0), color: 0x87a186, lo: 0.75, face: 0x18211a },
+       { geo: new THREE.ConeGeometry(0.6, 2.0, 5).translate(0.8, 1.0, 0.4), lo: 0.8, color: 0x87a186, face: 0x0e130d, fo: 0.8 }],
+      [p[0], 2.6, p[1]], [0, 0, 0], { field: true });
     rec.group.scale.set(s, s, s);
+    rec.group.rotation.y = i * 0.63;
     rec.alive = true;
     weeds.push(rec);
   });
@@ -354,9 +551,13 @@ function init() {
      { geo: BOX(10.4, 0.5, 1), off: [0, 1.5, -1.8], fo: 0.9 },
      { geo: BOX(10.4, 0.5, 1), off: [0, 1.5, 0], fo: 0.9 },
      { geo: BOX(10.4, 0.5, 1), off: [0, 1.5, 1.8], fo: 0.9 },
-     { geo: new THREE.ConeGeometry(1.1, 2.4, 6), off: [-3.5, 2.4, -1.8], fo: 0.85 },
-     { geo: new THREE.ConeGeometry(1.1, 2.4, 6), off: [-1.2, 2.4, 0], fo: 0.85 },
-     { geo: new THREE.ConeGeometry(1.1, 2.4, 6), off: [2, 2.4, -1.8], fo: 0.85 }],
+     { geo: new THREE.ConeGeometry(1.1, 2.4, 6), off: [-3.5, 2.4, -1.8], fo: 0.85, color: LEAF, face: 0x1d4d2a },
+     { geo: new THREE.ConeGeometry(1.1, 2.4, 6), off: [-1.2, 2.4, 0], fo: 0.85, color: LEAF, face: 0x1d4d2a },
+     { geo: new THREE.ConeGeometry(1.1, 2.4, 6), off: [2, 2.4, -1.8], fo: 0.85, color: LEAF, face: 0x1d4d2a },
+     { geo: new THREE.ConeGeometry(1.1, 2.4, 6), off: [3.8, 2.4, 1.8], fo: 0.85, color: LEAF, face: 0x1d4d2a },
+     { geo: new THREE.ConeGeometry(1.1, 2.4, 6), off: [0.4, 2.4, 1.8], fo: 0.85, color: LEAF, face: 0x1d4d2a },
+     { geo: BOX(1.4, 0.8, 1.4), off: [4.4, -1.7, 2.6], edgesOnly: true },
+     { geo: BOX(1.4, 0.8, 1.4), off: [-4.4, -1.7, -2.6], edgesOnly: true }],
     [-40, 3.8, 14], [-10, 0, 8], { field: true });
 
   // marked holes + planted results
@@ -371,7 +572,7 @@ function init() {
     const geo = new THREE.ConeGeometry(2.1, 6, 7);
     const e = new THREE.LineSegments(new THREE.EdgesGeometry(geo, 12),
       new THREE.LineBasicMaterial({ color: LEAF, transparent: true, opacity: 0.9 }));
-    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0x0a120c, transparent: true, opacity: 0.8 }));
+    const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0x2e7d40, roughness: 0.55, metalness: 0.05, transparent: true, opacity: 0.95 }));
     g.add(e); g.add(m);
     g.position.set(h.x, 6, h.z);
     g.scale.set(0.01, 0.01, 0.01);
@@ -442,6 +643,7 @@ function init() {
     if (hovered === rec) return;
     if (hovered) hovered.group.traverse(function (o) {
       if (o.isLineSegments && o.material._base !== undefined) o.material.color.setHex(o.material._base);
+      if (o.isMesh && o.material.emissive) o.material.emissive.setHex(0x000000);
     });
     hovered = rec;
     if (rec) {
@@ -450,6 +652,7 @@ function init() {
           if (o.material._base === undefined) o.material._base = o.material.color.getHex();
           o.material.color.setHex(AMBER);
         }
+        if (o.isMesh && o.material.emissive) o.material.emissive.setHex(0x2a1a05);
       });
       chipName.textContent = rec.name;
       chipDesc.textContent = rec.desc;
@@ -882,7 +1085,7 @@ function init() {
     const bobAmp = driving ? 0.22 : 0.5;
     robot.position.y = reduced ? 0 : (Math.sin(t * (driving ? 7 : 1.1)) * 0.5 + 0.5) * bobAmp;
     shadow.position.x = robot.position.x;
-    shadow.material.opacity = 0.32 - robot.position.y * 0.14;
+    shadow.material.opacity = 0.18 - robot.position.y * 0.07;
     const ssc = 1 + robot.position.y * 0.05;
     shadow.scale.set(1.18 * ssc, 0.78 * ssc, 1);
 
