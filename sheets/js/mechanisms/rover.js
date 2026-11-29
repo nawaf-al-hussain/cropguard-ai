@@ -13,6 +13,11 @@
    descend, grip, lift, carry, place, log (matches the firmware flowchart).
    ========================================================================= */
 import { HUES, mod, clamp01, smooth, D2R } from '../kit.js';
+import {
+  rpart, panel, aluAngle, screws4, screw,
+  mg996, motor37gb, wheel100, caster50, sla7, esp32devkit, bts7960, lm2596, ubec5a, estop, xt60, fuseBlock5,
+  PM,
+} from '../product.js';
 
 // ---------- dimensions (1 unit = 200 mm) ----------
 const U_MM = 200;                       // mm per unit
@@ -176,119 +181,107 @@ export default {
     /* ================= the robot (fixed at origin, ground scrolls) ================= */
     const robot = new THREE.Group();
     root.add(robot);
+    const u = 1 / U_MM;                   // units per mm
 
-    // chassis frame
-    const deck = part(box(3.5, 0.1, 2.5), M.alloy);
+    // chassis: plywood deck on L-angle rails, gusseted corners, screwed
+    const deck = panel(700, 12, 500, PM.ply, 8);
+    deck.scale.setScalar(u);
     deck.position.set(0, 1.25, 0);
     robot.add(deck);
-    [-1.16, 1.16].forEach((dz) => {
-      const rail = part(box(3.5, 0.18, 0.18), M.steel);
-      rail.position.set(0, 1.05, dz);
+    const deckScrews = screws4(660, 460, 36, 3.4);
+    deckScrews.scale.setScalar(u);
+    deckScrews.position.set(0, 1.282, 0);
+    robot.add(deckScrews);
+    [-1.15, 1.15].forEach((rz) => {
+      const rail = aluAngle(700, 40, 40, 4, PM.alu);
+      rail.scale.setScalar(u);
+      rail.position.set(-0.1, 1.12, rz);
       robot.add(rail);
     });
-    [-1.2, 0, 1.2].forEach((dx) => {
-      const cross = part(box(0.14, 0.14, 2.3), M.steel);
-      cross.position.set(dx, 1.05, 0);
-      robot.add(cross);
+    [-1.2, 0, 1.2].forEach((cx) => {
+      const crossBar = rpart(40, 4, 440, PM.alu, 1);
+      crossBar.scale.setScalar(u);
+      crossBar.position.set(cx, 1.12, 0);
+      robot.add(crossBar);
     });
 
-    // drive wheels + encoder discs + gearbox pods (2WD: one per side)
-    const tyreGeo = zCyl(0.5, 0.28, 26);
-    const hubGeo = zCyl(0.14, 0.34, 12);
-    const discGeo = zCyl(0.3, 0.03, 20);
-    const spokeGeo = box(0.06, 0.72, 0.05);
+    // drive wheels + encoder discs + 37GB pods (2WD: one per side)
     const wheelGs = [];
-    [[1.25, -0.2], [-1.25, -0.2]].forEach(([wz, wx]) => {
-      const wg = new THREE.Group();
-      wg.position.set(wx, WHEEL_R, wz);
-      const tyre = part(tyreGeo, M.rubber);
-      wg.add(tyre);
-      wg.add(part(hubGeo, M.steel, { outline: false }));
-      const disc = part(discGeo, M.ceramic, { edges: 0, outline: false });
-      disc.position.z = wz > 0 ? 0.17 : -0.17;
-      wg.add(disc);
-      const mark = markLine(0.09, 0.12);
-      mark.position.z = wz > 0 ? 0.19 : -0.19;
-      wg.add(mark);
-      [0, 1, 2].forEach((k) => {
-        const sp = part(spokeGeo, M.steel, { outline: false });
-        sp.rotation.z = k * Math.PI / 3;
-        wg.add(sp);
-      });
+    [1.25, -1.25].forEach((wz) => {
+      const wg = wheel100();
+      wg.scale.setScalar(u);
+      wg.position.set(-0.2, WHEEL_R, wz);
       robot.add(wg);
       wheelGs.push(wg);
-      // gearbox pod inboard
-      const pod = part(box(0.45, 0.5, 0.35), M.dark);
-      pod.position.set(wx - 0.05, 0.5, wz > 0 ? wz - 0.42 : wz + 0.42);
-      robot.add(pod);
-      const shaft = part(zCyl(0.05, 0.3, 8), M.steel, { edges: 0, outline: false });
-      shaft.position.set(wx, 0.5, wz > 0 ? wz - 0.25 : wz + 0.25);
-      robot.add(shaft);
+      const motor = motor37gb({ encoder: true });
+      motor.scale.setScalar(u);
+      motor.position.set(-0.2, WHEEL_R, wz > 0 ? wz - 0.175 : wz + 0.175);
+      motor.rotation.y = wz > 0 ? 0 : Math.PI;
+      robot.add(motor);
+      const bracket = rpart(60, 70, 46, PM.steel, 3);
+      bracket.scale.setScalar(u);
+      bracket.position.set(-0.2, 0.86, wz > 0 ? wz - 0.36 : wz + 0.36);
+      robot.add(bracket);
+      const bScrews = screws4(46, 46, 7, 2.75);
+      bScrews.scale.setScalar(u);
+      bScrews.rotation.x = Math.PI / 2;
+      bScrews.position.set(-0.2, 0.86, wz > 0 ? wz - 0.585 : wz + 0.585);
+      robot.add(bScrews);
     });
 
-    // casters front and rear (centered)
-    [[1.3], [-1.5]].forEach(([cx]) => {
-      const plate = part(box(0.24, 0.05, 0.24), M.dark);
-      plate.position.set(cx, 0.98, 0);
-      robot.add(plate);
-      const forkA = part(box(0.06, 0.5, 0.08), M.steel, { outline: false });
-      forkA.position.set(cx, 0.7, 0.12);
-      robot.add(forkA);
-      const forkB = forkA.clone();
-      forkB.position.z = -0.12;
-      robot.add(forkB);
-      const cw = part(zCyl(0.25, 0.16, 16), M.rubber);
-      cw.position.set(cx, 0.25, 0);
-      robot.add(cw);
+    // casters front and rear (drop brackets, axle at 25 mm)
+    const casters = [];
+    [1.3, -1.5].forEach((cx) => {
+      const c = caster50({ drop: 215 });
+      c.scale.setScalar(u);
+      c.position.set(cx, 1.22, 0);
+      robot.add(c);
+      casters.push(c);
     });
 
-    // SLA battery under the deck, nudged out on the work side so it reads
-    const sla = part(box(0.75, 0.47, 0.32), M.dark);
-    sla.position.set(-0.2, 0.85, 0.35);
+    // SLA battery under the deck on the work side, strapped down
+    const sla = sla7();
+    sla.scale.setScalar(u);
+    sla.position.set(-0.2, 0.35 + 93.5 * u / 2, 0.35);
     robot.add(sla);
-    [-0.25, 0.25].forEach((dx) => {
-      const term = part(vCyl(0.035, 0.09, 8), M.copper, { outline: false });
-      term.position.set(-0.2 + dx, 1.12, 0.35);
-      robot.add(term);
+    [-0.55, 0.12].forEach((sx) => {
+      const strap = rpart(14, 4, 70, PM.alu, 1);
+      strap.scale.setScalar(u);
+      strap.position.set(-0.2 + sx, 0.83, 0.35);
+      robot.add(strap);
     });
-    const label = part(box(0.4, 0.2, 0.02), M.alloy, { edges: 0 });
-    label.position.set(-0.2, 0.85, 0.52);
-    robot.add(label);
 
     // ESP32 DevKit V1 on the deck, rear left
-    const esp = part(box(0.27, 0.05, 0.14), M.valve);
-    esp.position.set(-1.0, 1.33, -0.5);
+    const esp = esp32devkit();
+    esp.scale.setScalar(u);
+    esp.position.set(-1.0, 1.282, -0.5);
     robot.add(esp);
-    const can = part(box(0.12, 0.045, 0.1), M.steel, { outline: false });
-    can.position.set(-1.05, 1.37, -0.5);
-    robot.add(can);
-    const usb = part(box(0.06, 0.035, 0.08), M.dark, { outline: false });
-    usb.position.set(-1.15, 1.33, -0.5);
-    robot.add(usb);
-    for (let k = 0; k < 8; k++) {
-      const pin = part(vCyl(0.008, 0.05, 6), M.copper, { edges: 0, outline: false });
-      pin.position.set(-0.95 + k * 0.026, 1.38, -0.44);
-      robot.add(pin);
-    }
 
-    // BTS7960 drivers with heat sink fins, one per side of the deck
-    [[0.2, 0.75], [0.2, -0.75]].forEach(([bx, bz]) => {
-      const body = part(box(0.22, 0.1, 0.27), M.valve);
-      body.position.set(bx, 1.33, bz);
-      robot.add(body);
-      for (let k = 0; k < 4; k++) {
-        const fin = part(box(0.2, 0.1, 0.02), M.steel, { edges: 0, outline: false });
-        fin.position.set(bx, 1.42, bz - 0.09 + k * 0.055);
-        robot.add(fin);
-      }
-    });
-
-    // buck + UBEC
-    [[-0.35, 0.9, M.valve], [-0.35, 1.18, M.steel]].forEach(([bx, bz, mt]) => {
-      const b = part(box(0.16, 0.06, 0.22), mt);
-      b.position.set(bx, 1.33, bz - 0.9);
+    // BTS7960 drivers with finned heatsinks, one per side of the deck
+    [0.2, 0.2].forEach((bx, k) => {
+      const b = bts7960();
+      b.scale.setScalar(u);
+      b.position.set(bx, 1.282, k === 0 ? -0.75 : 0.75);
       robot.add(b);
     });
+
+    // buck + UBEC + fuse block + XT60 + rocker
+    const buck = lm2596();
+    buck.scale.setScalar(u);
+    buck.position.set(-0.35, 1.282, 0.0);
+    robot.add(buck);
+    const ubec = ubec5a();
+    ubec.scale.setScalar(u);
+    ubec.position.set(-0.35, 1.288, 0.28);
+    robot.add(ubec);
+    const fuses = fuseBlock5(['10', '10', '5', '5', '2']);
+    fuses.scale.setScalar(u);
+    fuses.position.set(0.68, 1.288, -0.3);
+    robot.add(fuses);
+    const plug12 = xt60();
+    plug12.scale.setScalar(u);
+    plug12.position.set(0.68, 1.29, 0.15);
+    robot.add(plug12);
 
     // laptop on the rear deck (AI perception runs there)
     const lapBase = part(box(0.62, 0.03, 0.45), M.dark);
@@ -300,19 +293,14 @@ export default {
     robot.add(lapLid);
 
     // e-stop on a rear corner post
-    const estopPost = part(vCyl(0.05, 0.5, 10), M.steel);
-    estopPost.position.set(1.62, 1.55, 0.6);
+    const estopPost = rpart(16, 120, 16, PM.alu, 2);
+    estopPost.scale.setScalar(u);
+    estopPost.position.set(1.62, 1.6, 0.6);
     robot.add(estopPost);
-    const estopBox = part(box(0.16, 0.14, 0.1), M.dark);
-    estopBox.position.set(1.62, 1.85, 0.6);
-    robot.add(estopBox);
-    const mushroom = part(new THREE.SphereGeometry(0.09, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), M.rubber);
-    mushroom.position.set(1.62, 1.92, 0.6);
-    robot.add(mushroom);
-    const guard = part(new THREE.TorusGeometry(0.12, 0.018, 8, 20), M.valve, { outline: false });
-    guard.rotation.x = Math.PI / 2;
-    guard.position.set(1.62, 1.9, 0.6);
-    robot.add(guard);
+    const estopG = estop();
+    estopG.scale.setScalar(u);
+    estopG.position.set(1.62, 1.9, 0.6);
+    robot.add(estopG);
 
     // camera mast at the front
     const camMast = part(vCyl(0.04, 1.1, 10), M.steel);
@@ -360,21 +348,27 @@ export default {
     brace.rotation.x = 0.6;
     robot.add(brace);
 
-    // winch servo + drum at the mast top
-    const servoBody = part(box(0.2, 0.19, 0.1), M.valve);
-    servoBody.position.set(GRIPPER_X, PULLEY_Y + 0.12, 1.5);
+    // winch servo (MG996R) + drum at the mast top, drum rides the horn
+    const servoPlate = rpart(60, 4, 50, PM.steel, 2);
+    servoPlate.scale.setScalar(u);
+    servoPlate.position.set(GRIPPER_X, PULLEY_Y + 0.02, 1.5);
+    robot.add(servoPlate);
+    const servoBody = mg996();
+    servoBody.scale.setScalar(u);
+    servoBody.position.set(GRIPPER_X, PULLEY_Y + 0.07, 1.5);
     robot.add(servoBody);
     const drum = new THREE.Group();
-    drum.position.set(GRIPPER_X, PULLEY_Y + 0.02, 1.62);
+    drum.position.set(0, 38, 0);            // horn-local: stacked on the horn
     robot.add(drum);
     drum.add(part(zCyl(0.09, 0.12, 14), M.copper));
     const drumMark = markLine(0.06, 0.06);
     drumMark.position.z = 0.07;
     drum.add(drumMark);
+    servoBody.horn.add(drum);
 
     // rope: static drum-to-pulley run + live pulley-to-gripper drop
     const ropeStatic = part(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
-      new THREE.Vector3(GRIPPER_X, PULLEY_Y + 0.02, 1.68),
+      new THREE.Vector3(GRIPPER_X, PULLEY_Y + 0.24, 1.58),
       new THREE.Vector3(GRIPPER_X, PULLEY_Y - 0.02, 2.8),
       new THREE.Vector3(GRIPPER_X, PULLEY_Y - 0.09, GRIPPER_Z - 0.05)]), 12, 0.011, 6), M.copper, { edges: false, outline: false });
     robot.add(ropeStatic);
@@ -389,11 +383,15 @@ export default {
     head.position.set(GRIPPER_X, PULLEY_Y - 0.55, GRIPPER_Z);
     robot.add(head);
     head.add(part(box(0.34, 0.06, 0.12), M.steel));
-    const servoL = part(box(0.1, 0.1, 0.2), M.valve, { outline: false });
+    const servoL = mg996();
+    servoL.scale.setScalar(u);
+    servoL.rotation.y = Math.PI / 2;
     servoL.position.set(-0.12, 0.08, 0);
     head.add(servoL);
-    const servoR = servoL.clone();
-    servoR.position.x = 0.12;
+    const servoR = mg996();
+    servoR.scale.setScalar(u);
+    servoR.rotation.y = -Math.PI / 2;
+    servoR.position.set(0.12, 0.08, 0);
     head.add(servoR);
     const fingers = [];
     [[-0.075, 1], [0.075, -1]].forEach(([fx, dir]) => {
@@ -461,16 +459,16 @@ export default {
     const loomG = new THREE.Group();
     robot.add(loomG);
     const loomCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(-0.35, 1.1, 0.35),   // battery +
-      new THREE.Vector3(0.2, 1.2, 0.5),      // fuse block
+      new THREE.Vector3(-0.2, 0.82, 0.55),   // battery +
+      new THREE.Vector3(0.2, 1.24, 0.5),     // fuse block
       new THREE.Vector3(0.2, 1.28, 0.75),    // BTS7960 right
       new THREE.Vector3(-0.35, 1.28, -0.75), // across the deck
       new THREE.Vector3(-1.0, 1.28, -0.5),   // ESP32 rail
     ]);
     loomG.add(part(new THREE.TubeGeometry(loomCurve, 24, 0.02, 6), loomRed, { edges: false, outline: false }));
     const loomCurve2 = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(-0.2, 1.1, 0.3),
-      new THREE.Vector3(0.2, 1.16, 0.45),
+      new THREE.Vector3(-0.2, 0.82, 0.45),
+      new THREE.Vector3(0.2, 1.18, 0.45),
       new THREE.Vector3(0.2, 1.24, -0.75),
       new THREE.Vector3(-1.0, 1.24, -0.44),
     ]);
@@ -522,7 +520,10 @@ export default {
 
       // wheels roll with true travel; encoder discs spin with them
       const spin = -X / WHEEL_R;
-      wheelGs.forEach((wg) => { wg.rotation.z = spin; });
+      wheelGs.forEach((wg) => { wg.spin.rotation.z = spin; });
+
+      // casters trail the ground scroll direction (they are fixed here)
+      void casters;
 
       // winch: rope length, drum wind, head height
       const L = ropeLen(f);
@@ -574,7 +575,7 @@ export default {
         if (key === 'loom') loomG.visible = on;
       },
       callouts: [
-        { n: 1, name: 'Winch servo + drum', at: (v) => v.set(GRIPPER_X, PULLEY_Y + 0.12, 1.5) },
+        { n: 1, name: 'Winch servo + drum', at: (v) => v.set(GRIPPER_X, PULLEY_Y + 0.16, 1.5) },
         { n: 2, name: 'Boom tip pulley', at: (v) => v.set(GRIPPER_X, PULLEY_Y - 0.09, GRIPPER_Z) },
         { n: 3, name: 'Winch rope', at: (v) => v.set(GRIPPER_X, (PULLEY_Y - 0.09 + live.headY) / 2, GRIPPER_Z) },
         { n: 4, name: 'Fingers + compliant pads', at: (v) => v.set(GRIPPER_X, live.headY - 0.1, GRIPPER_Z) },
@@ -583,8 +584,8 @@ export default {
         { n: 7, name: 'Dock plate + code resistor', at: (v) => v.set(GRIPPER_X, 1.3, 1.32) },
         { n: 8, name: 'ESP32 DevKit V1', at: (v) => v.set(-1.0, 1.36, -0.5) },
         { n: 9, name: 'BTS7960 driver + sink', at: (v) => v.set(0.2, 1.4, 0.75) },
-        { n: 10, name: '12 V 7 Ah SLA battery', at: (v) => v.set(-0.2, 0.85, 0.35) },
-        { n: 11, name: 'E-stop, logic-rated', at: (v) => v.set(1.62, 1.92, 0.6) },
+        { n: 10, name: '12 V 7 Ah SLA battery', at: (v) => v.set(-0.2, 0.58, 0.35) },
+        { n: 11, name: 'E-stop, logic-rated', at: (v) => v.set(1.62, 1.96, 0.6) },
         { n: 12, name: '37GB wheel + encoder disc', at: (v) => v.set(-0.2, 0.5, 1.25) },
         { n: 13, name: 'Caster, 50 mm', at: (v) => v.set(1.3, 0.25, 0) },
       ],
