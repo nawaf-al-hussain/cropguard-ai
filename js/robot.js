@@ -1,6 +1,6 @@
 /* ============================================================
-   CROPGUARD_AI — 3D product-render robot v4 (three.js)
-   solid PBR volumes · industrial orange/graphite finish · real shadows
+   CROPGUARD_AI — 3D workshop-accurate robot v5 (three.js)
+   satin-painted panels · bolted MS sheets · visible power/jumper looms
    profiled lathe solids · swept-tube hoses/cables · lattice truss mast
    4 swap-in tool modules · scripted drive demo: cruise → operate → gate log
    ============================================================ */
@@ -156,9 +156,9 @@ function init() {
         const faceMat = new THREE.MeshStandardMaterial({
           color: new THREE.Color(rawFace).multiplyScalar(tint),
           roughness: item.rough !== undefined ? item.rough : 0.52,
-          metalness: item.metal !== undefined ? item.metal : 0.42,
-          envMapIntensity: 0.6,
-          transparent: !!opts.module, opacity: 1,
+          metalness: item.metal !== undefined ? item.metal : 0.35,
+          envMapIntensity: 0.5,
+          transparent: !!opts.module, opacity: item.op !== undefined ? item.op : 1,
           polygonOffset: true, polygonOffsetFactor: 1.2, polygonOffsetUnits: 1.2,
           depthWrite: true
         });
@@ -221,7 +221,7 @@ function init() {
 
   // chassis: frame + deck + cross rails + end gussets + skirt vents + datum pins
   part('Chassis frame', 'Welded MS/aluminium frame — carries every module through keyed datum pins.',
-    [{ geo: BOX(56, 12, 34), face: ORANGE, rough: 0.4, metal: 0.22 }, { geo: BOX(58, 2, 36), off: [0, 7, 0], face: 0x0d1410, fo: 0.9 },
+    [{ geo: BOX(56, 12, 34), face: ORANGE, rough: 0.62, metal: 0.2 }, { geo: BOX(58, 2, 36), off: [0, 7, 0], face: 0x0d1410, fo: 0.9 },
      { geo: BOX(52, 1.5, 2), off: [0, -6.5, 10], face: 0x0d1410, fo: 0.9 },
      { geo: BOX(52, 1.5, 2), off: [0, -6.5, -10], face: 0x0d1410, fo: 0.9 },
      { geo: BOX(2, 1.5, 30).rotateZ(0.61).translate(20, -3, 0), lo: 0.8 },
@@ -237,7 +237,17 @@ function init() {
      { geo: CYL_Y(0.9, 0.9, 2.4, 8), off: [24, 8.6, 13], edgesOnly: true },
      { geo: CYL_Y(0.9, 0.9, 2.4, 8), off: [24, 8.6, -13], edgesOnly: true },
      { geo: CYL_Y(0.9, 0.9, 2.4, 8), off: [-24, 8.6, 13], edgesOnly: true },
-     { geo: CYL_Y(0.9, 0.9, 2.4, 8), off: [-24, 8.6, -13], edgesOnly: true }],
+     { geo: CYL_Y(0.9, 0.9, 2.4, 8), off: [-24, 8.6, -13], edgesOnly: true },
+     { geo: BOX(1.6, 10, 1.6), off: [27.2, 0, 16.2], fo: 0.9 },
+     { geo: BOX(1.6, 10, 1.6), off: [-27.2, 0, 16.2], fo: 0.9 },
+     { geo: BOX(1.6, 10, 1.6), off: [27.2, 0, -16.2], fo: 0.9 },
+     { geo: BOX(1.6, 10, 1.6), off: [-27.2, 0, -16.2], fo: 0.9 },
+     { geo: CYL_Y(0.8, 0.8, 0.8, 6), off: [26, 8.5, 16], fo: 0.95, face: 0xb8bfc4, rough: 0.35, metal: 0.8, lo: 1 },
+     { geo: CYL_Y(0.8, 0.8, 0.8, 6), off: [-26, 8.5, 16], fo: 0.95, face: 0xb8bfc4, rough: 0.35, metal: 0.8, lo: 1 },
+     { geo: CYL_Y(0.8, 0.8, 0.8, 6), off: [26, 8.5, -16], fo: 0.95, face: 0xb8bfc4, rough: 0.35, metal: 0.8, lo: 1 },
+     { geo: CYL_Y(0.8, 0.8, 0.8, 6), off: [-26, 8.5, -16], fo: 0.95, face: 0xb8bfc4, rough: 0.35, metal: 0.8, lo: 1 },
+     { geo: CYL_Y(0.8, 0.8, 0.8, 6), off: [0, 8.5, 16], fo: 0.95, face: 0xb8bfc4, rough: 0.35, metal: 0.8, lo: 1 },
+     { geo: CYL_Y(0.8, 0.8, 0.8, 6), off: [0, 8.5, -16], fo: 0.95, face: 0xb8bfc4, rough: 0.35, metal: 0.8, lo: 1 }],
     [0, 18, 0], [0, 0, 0]);
 
   // 4 drive wheels: profiled lathe tyre + spoked rim + bolt circle + encoder disc; gearbox pod + cable
@@ -249,7 +259,7 @@ function init() {
     wheelRecs.push(part('Drive wheel + encoder', wheelDesc,
       [{ geo: TYRE, merge: 25, face: 0x17191c, rough: 0.92, metal: 0.08 },
        { geo: CYL_Z(4.4, 6.6, 18) },
-       { geo: CYL_Z(1.5, 0.7, 10), off: [0, 0, 3.3], fo: 0.9, face: ORANGE, rough: 0.4 },
+       { geo: CYL_Z(1.5, 0.7, 10), off: [0, 0, 3.3], fo: 0.9, face: ORANGE, rough: 0.62 },
        { geo: CYL_Z(2.2, 9, 12), edgesOnly: true, merge: 30 },
        { geo: CYL_Z(0.7, 0.7, 6).translate(0, 0, 3.1), off: [2.9, 0, 0], edgesOnly: true },
        { geo: CYL_Z(0.7, 0.7, 6).translate(0, 0, 3.1), off: [0, 2.9, 0], edgesOnly: true },
@@ -265,7 +275,7 @@ function init() {
     part('Gearbox pod', '37GB gearbox inline with the wheel — 200 RPM at 12 V under load.',
       [{ geo: BOX(8, 9, 5) },
        { geo: CYL_Z(2.4, 6.2, 14), off: [0, 0, dirZ * 3.0], fo: 0.9 },
-       { geo: TUBE([[0, 4.8, -1.6], [1.2, 5.8, -2.6], [2.4, 5.2, -3.6], [2.8, 4.0, -4.0]], 0.4, 10, 5), lo: 0.7 }],
+       { geo: TUBE([[0, 4.8, -1.6], [1.2, 5.8, -2.6], [2.4, 5.2, -3.6], [2.8, 4.0, -4.0]], 0.4, 10, 5), lo: 0.85, color: 0xa83426, face: 0x51201a }],
       [p[0], 11, p[1] - dirZ * 6.8], [dirX * 8, 0, dirZ * 12], { noRec: true });
   });
 
@@ -289,8 +299,14 @@ function init() {
      { geo: CYL_Y(1, 1, 1.6, 10), off: [-5.5, 5.8, 3], fo: 0.9, color: AMBER, lo: 1 },
      { geo: CYL_Y(1, 1, 1.6, 10), off: [-5.5, 5.8, -3], fo: 0.9, color: AMBER, lo: 1 },
      { geo: BOX(10, 1, 2.6), off: [0, 5.8, 0], edgesOnly: true },
-     { geo: BOX(0.4, 6.4, 12), off: [8.1, 0, 0], face: 0x18220f, fo: 0.85, lo: 0.8 }],
+     { geo: BOX(0.4, 6.4, 12), off: [8.1, 0, 0], face: 0xc2a63e, fo: 0.9, lo: 0.8 }],
     [-8, 7, 0], [0, -10, 0]);
+
+  // v5: main power loom — SLA → driver rail, red/black pair clipped along the deck edge
+  part('Power loom', '',
+    [{ geo: TUBE([[-8, 12.6, 6], [-5, 18, 8.4], [-1, 24.4, 8.8], [2, 26.2, 8.6]], 0.4, 14, 6), lo: 0.9, color: 0xa83426, face: 0x51201a },
+     { geo: TUBE([[-8, 12.6, 4.4], [-5.4, 17.6, 6.8], [-1.4, 24, 7.2], [1.6, 25.8, 7.0]], 0.4, 14, 6), lo: 0.9, color: 0x141414, face: 0x0a0a0a }],
+    [0, 0, 0], [0, 0, 0], { noRec: true });
 
   // ESP32 DevKit V1 on deck — shield can + USB port + pin header row
   part('ESP32 DevKit V1', 'Dual-core 240 MHz — owns motion, safety timing and the e-stop interrupt. AI never touches safety.',
@@ -302,6 +318,12 @@ function init() {
      { geo: BOX(1.4, 0.7, 1.6), off: [-4.4, 0.9, 0], color: AMBER, lo: 1 },
      { geo: BOX(0.9, 1.4, 6.4), off: [3.9, 1.1, 0], edgesOnly: true }],
     [8, 26.4, -6], [0, 16, 0]);
+
+  // v5: jumper leads from the ESP32 rail across the deck — visible wiring is part of the real build
+  part('ESP32 leads', '',
+    [{ geo: TUBE([[8, 27.2, -3.2], [10.2, 26.8, -3.0], [12.4, 26.4, -1.6], [13.2, 26.2, 0.4]], 0.24, 10, 5), lo: 0.9, color: 0xa83426, face: 0x51201a },
+     { geo: TUBE([[8, 27.2, -8.8], [10.2, 26.8, -9.0], [12.4, 26.4, -10.4], [13.2, 26.2, -12.2]], 0.24, 10, 5), lo: 0.9, color: 0x141414, face: 0x0a0a0a }],
+    [0, 0, 0], [0, 0, 0], { noRec: true });
 
   // BTS7960 drivers with heat sinks
   part('BTS7960 43 A drivers', 'IBT-2 H-bridges — one per motor side, enable lines wired to the e-stop loop.',
@@ -368,14 +390,14 @@ function init() {
      { geo: BOX(7, 1.2, 7), off: [0, -12.4, 0], fo: 0.9 }],
     [16, 36, 0], [0, 14, 0]);
   part('Camera head', 'AI perception input — detection runs on the laptop; ESP32 only receives target commands.',
-    [{ geo: BOX(16, 10, 11), face: ORANGE, rough: 0.4, metal: 0.22 },
+    [{ geo: BOX(16, 10, 11), face: ORANGE, rough: 0.62, metal: 0.2 },
      { geo: CYL_X(3, 4, 16), off: [8.5, 0, 0], fo: 0.9 },
      { geo: CYL_X(2.2, 1.4, 14), off: [10.6, 0, 0], edgesOnly: true, merge: 30 },
      { geo: CYL_X(1.1, 0.7, 10), off: [11.4, 0, 0], face: 0x050a06, fo: 0.95, lo: 1, rough: 0.12, metal: 0.7 },
      { geo: new THREE.TorusGeometry(3.4, 0.6, 8, 24).rotateY(Math.PI / 2), off: [8.5, 0, 0], color: AMBER, lo: 1 },
      { geo: BOX(2.2, 2.6, 7.4), off: [-9.1, 0, 0], fo: 0.9 },
      { geo: BOX(6, 0.8, 8), off: [4, 5.7, 0], face: 0x131d14, fo: 0.9, lo: 0.85 },
-     { geo: TUBE([[-9.1, -1.5, 0], [-10.3, -3.6, 0.4], [-9.9, -5.9, 1.0], [-8.4, -6.6, 1.2]], 0.45, 12, 6), lo: 0.75 }],
+     { geo: TUBE([[-9.1, -1.5, 0], [-10.3, -3.6, 0.4], [-9.9, -5.9, 1.0], [-8.4, -6.6, 1.2]], 0.45, 12, 6), lo: 0.85, color: 0x9aa0a4, face: 0x3a3f43 }],
     [16, 52, 0], [0, 22, 0]);
 
   // AI scan frustum — apex at the camera lens, widening toward the demo strip
@@ -407,7 +429,7 @@ function init() {
   /* ================= TOOL MODULES (docked) ================= */
 
   part('Transplanter gripper', '2× MG996R finger servos + servo winch over a pulley — lifts uniform plugs from the 105-cell tray.',
-    [{ geo: BOX(9, 1.6, 9), face: ORANGE, rough: 0.4, metal: 0.22 },
+    [{ geo: BOX(9, 1.6, 9), face: ORANGE, rough: 0.62, metal: 0.2 },
      { geo: BOX(1.0, 9.4, 1.4), off: [-3.3, -5.6, 0], lo: 0.9 },
      { geo: BOX(1.0, 9.4, 1.4), off: [3.3, -5.6, 0], lo: 0.9 },
      { geo: BOX(7.6, 3.2, 6.4), off: [0, -6.6, 0], fo: 0.92 },
@@ -415,8 +437,8 @@ function init() {
      { geo: CYL_X(1.7, 5.6, 12), off: [0, -9.8, 0], fo: 0.9 },
      { geo: BOX(1.5, 4.6, 1.5).rotateX(0.44).translate(0, -2.1, 2.7), off: [0, -11.2, 0], lo: 0.95 },
      { geo: BOX(1.5, 4.6, 1.5).rotateX(-0.44).translate(0, -2.1, -2.7), off: [0, -11.2, 0], lo: 0.95 },
-     { geo: BOX(2.6, 3.6, 1.1), off: [0, -14.8, 3.3], fo: 0.95 },
-     { geo: BOX(2.6, 3.6, 1.1), off: [0, -14.8, -3.3], fo: 0.95 },
+     { geo: BOX(2.6, 3.6, 1.1), off: [0, -14.8, 3.3], fo: 0.95, face: 0x1a1d20, rough: 0.72, metal: 0.05 },
+     { geo: BOX(2.6, 3.6, 1.1), off: [0, -14.8, -3.3], fo: 0.95, face: 0x1a1d20, rough: 0.72, metal: 0.05 },
      { geo: CYL_X(0.5, 2.6, 8), off: [0, -14.8, 2.5], edgesOnly: true },
      { geo: CYL_X(0.5, 2.6, 8), off: [0, -14.8, -2.5], edgesOnly: true },
      { geo: CYL_Z(0.4, 6.4), off: [0, -5.2, 0], lo: 0.8 }],
@@ -439,10 +461,10 @@ function init() {
   robot.add(plugEdge);
 
   part('Spot sprayer', '12 V peristaltic pump, metered pulses — water + food dye at demos, never agrochemicals.',
-    [{ geo: BOX(12, 8, 10), off: [2, 7, 0], face: ORANGE, rough: 0.36, metal: 0.2 },
+    [{ geo: BOX(12, 8, 10), off: [2, 7, 0], face: 0xb9c8cc, rough: 0.42, metal: 0.05, op: 0.82 },
      { geo: BOX(12.6, 1, 10.6), off: [2, 3.4, 0], face: 0x12190f, fo: 0.9, lo: 0.8 },
      { geo: BOX(12.6, 1, 10.6), off: [2, 10.4, 0], face: 0x12190f, fo: 0.9, lo: 0.8 },
-     { geo: CYL_Y(1.4, 1.4, 1.8, 10), off: [2, 11.8, 0], fo: 0.9 },
+     { geo: CYL_Y(1.4, 1.4, 1.8, 10), off: [2, 11.8, 0], fo: 0.9, face: ORANGE, rough: 0.62 },
      { geo: CYL_X(2.2, 5, 14), off: [6, 3.2, 3], fo: 0.9 },
      { geo: BOX(3.4, 3.4, 3.4), off: [6.6, 3.2, -1.2], fo: 0.9 },
      { geo: TUBE([[6, 5.2, 3], [7.5, 6.5, 2], [8, 8.5, 1], [6.5, 9.6, -1], [3.5, 9.8, -2.5], [2, 8.6, -3.4], [2, 6.2, -3.6], [2, 3.4, -3.6], [2, 1.2, -2.2], [2, -0.6, 1.5], [2, -1.6, 5.0], [2, -1.6, 7.5]], 0.45, 24, 6), lo: 0.8 },
@@ -455,7 +477,7 @@ function init() {
     [{ geo: BOX(2.5, 20, 2.5), off: [0, -10, 0] },
      { geo: CYL_Y(1.6, 1.6, 3.4, 12), off: [0, 2.6, 0], fo: 0.9 },
      { geo: new THREE.TorusGeometry(1.4, 0.35, 6, 14).rotateX(Math.PI / 2), off: [0, -8.6, 0], edgesOnly: true },
-     { geo: BOX(3.4, 2.4, 4.4), off: [3, -19.2, 6], fo: 0.92, face: ORANGE, rough: 0.4, metal: 0.22 },
+     { geo: BOX(3.4, 2.4, 4.4), off: [3, -19.2, 6], fo: 0.92, face: ORANGE, rough: 0.62, metal: 0.2 },
      { geo: BOX(2.2, 1.2, 14), off: [3, -20, 6], color: 0xd8e8d0, lo: 1, fo: 0.9, face: 0xb9c2c8, rough: 0.28, metal: 0.85 },
      { geo: BOX(2.4, 0.5, 14.4), off: [3, -21.1, 6], face: 0x1a231c, fo: 0.9, lo: 0.85 },
      { geo: BOX(0.8, 4, 0.8), off: [3, -18.2, 12.2], fo: 0.9 },
@@ -547,7 +569,7 @@ function init() {
 
   // 105-cell tray + plugs
   part('105-cell tray', 'Uniform plugs make pick success measurable — the W3 gate runs 10 consecutive picks from here.',
-    [{ geo: BOX(11, 2.6, 7) },
+    [{ geo: BOX(11, 2.6, 7), face: 0x191d20, rough: 0.8, metal: 0.05 },
      { geo: BOX(10.4, 0.5, 1), off: [0, 1.5, -1.8], fo: 0.9 },
      { geo: BOX(10.4, 0.5, 1), off: [0, 1.5, 0], fo: 0.9 },
      { geo: BOX(10.4, 0.5, 1), off: [0, 1.5, 1.8], fo: 0.9 },
@@ -750,6 +772,8 @@ function init() {
     }
   }
   dockTool('gripper', true);
+  // v5 fix: hide undocked modules at init — they used to stack visibly at the dock position
+  Object.keys(modules).forEach(function (k) { if (k !== activeTool) modules[k].visible = false; });
   rebuildMeshes();   // audit fix: init early-returns before building raycast targets — hover was dead until the first tool switch
 
   const stageHint = document.querySelector('.hud-hint');
