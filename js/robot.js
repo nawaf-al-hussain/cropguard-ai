@@ -55,6 +55,16 @@ function init() {
   grid.material.opacity = 0.75;
   scene.add(grid);
 
+  /* soft blob contact shadow — audit fix: scene had zero grounding */
+  const shadow = new THREE.Mesh(
+    new THREE.CircleGeometry(30, 28),
+    new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.32, depthWrite: false })
+  );
+  shadow.rotation.x = -Math.PI / 2;
+  shadow.scale.set(1.18, 0.78, 1);
+  shadow.position.y = 0.06;
+  scene.add(shadow);
+
   /* ---------- groups ---------- */
   const LEAF = 0x7fe08a;
   const AMBER = 0xf0b24a;
@@ -146,8 +156,10 @@ function init() {
   [[20, 21], [20, -21], [-20, 21], [-20, -21]].forEach(function (p) {
     const dirX = p[0] > 0 ? 1 : -1, dirZ = p[1] > 0 ? 1 : -1;
     wheelRecs.push(part('Drive wheel + encoder', wheelDesc,
-      [{ geo: CYL_Z(11, 7) }, { geo: CYL_Z(3.4, 9), off: [0, 0, dirZ * 1.6], fo: 0.9 },
-       { geo: CYL_Z(5.5, 0.9), off: [0, 0, -dirZ * 4.4], color: AMBER, lo: 1, fo: 0.9, face: 0x1a1408 }],
+      [{ geo: CYL_Z(11, 7), merge: 26 }, { geo: CYL_Z(3.4, 9), off: [0, 0, dirZ * 1.6], fo: 0.9 },
+       { geo: CYL_Z(5.5, 0.9), off: [0, 0, -dirZ * 4.4], color: AMBER, lo: 1, fo: 0.9, face: 0x1a1408 },
+       { geo: BOX(20.6, 1.1, 1.1), lo: 0.85 },
+       { geo: BOX(20.6, 1.1, 1.1).rotateZ(Math.PI / 4), lo: 0.85 }],
       [p[0], 11, p[1]], [dirX * 8, 0, dirZ * 20]));
     part('Gearbox pod', '37GB gearbox inline with the wheel — 200 RPM at 12 V under load.',
       [{ geo: BOX(8, 9, 5) }, { geo: CYL_Z(1.4, 9) }],
@@ -327,7 +339,9 @@ function init() {
   weedXZ.forEach(function (p, i) {
     const s = 0.75 + (i % 3) * 0.18;
     const rec = part('Weed target', 'Camera-designated weed — the weeder cuts it, the sprayer hits it with a metered pulse.',
-      [{ geo: new THREE.ConeGeometry(1.5, 4.2, 6), lo: 0.9, color: 0x87a186, face: 0x0e130d, fo: 0.85 }],
+      [{ geo: new THREE.ConeGeometry(1.0, 3.4, 6), lo: 0.9, color: 0x87a186, face: 0x0e130d, fo: 0.85 },
+       { geo: BOX(3.0, 0.4, 0.7), off: [0, 0.5, 0], color: 0x87a186, lo: 0.8 },
+       { geo: BOX(0.7, 0.4, 3.0), off: [0, 1.2, 0], color: 0x87a186, lo: 0.8 }],
       [p[0], 2.5 + 2.1 * s, p[1]], [0, 0, 0], { field: true });
     rec.group.scale.set(s, s, s);
     rec.alive = true;
@@ -377,11 +391,38 @@ function init() {
 
   /* ---------- explode state ---------- */
   const state = { t: 0 };
+  let legendTimer = null, legendIdx = 0, legendList = null;
+  function stopLegend() {
+    if (legendTimer) { clearInterval(legendTimer); legendTimer = null; }
+    setHover(null);
+  }
+  function startLegend() {
+    stopLegend();
+    const seen = {};
+    legendList = records.filter(function (r) {
+      if (r.tool || r.group.parent !== robot) return false;
+      if (seen[r.name]) return false;
+      seen[r.name] = 1;
+      return true;
+    });
+    legendIdx = 0;
+    const showNext = function () {
+      if (!legendList.length) return;
+      setHover(legendList[legendIdx % legendList.length]);
+      legendIdx++;
+      if (chip) { chip.style.left = '16px'; chip.style.top = '64px'; }
+    };
+    showNext();
+    legendTimer = setInterval(showNext, 2400);
+  }
   window.__cropguardExplode = function (on) {
     if (driving) return;                     // never explode mid-sequence
     if (window.anime && !reduced) {
       window.anime({ targets: state, t: on ? 1 : 0, duration: 1150, easing: 'easeInOutQuart' });
     } else { state.t = on ? 1 : 0; }
+    // audit fix: freeze the spin and run a guided part tour while exploded
+    if (on) { controls.autoRotate = false; startLegend(); }
+    else { controls.autoRotate = !reduced; stopLegend(); }
   };
 
   /* ---------- hover raycast ---------- */
@@ -506,6 +547,10 @@ function init() {
     }
   }
   dockTool('gripper', true);
+  rebuildMeshes();   // audit fix: init early-returns before building raycast targets — hover was dead until the first tool switch
+
+  const stageHint = document.querySelector('.hud-hint');
+  if (stageHint && coarse) stageHint.textContent = 'tap tools · press drive demo';
 
   document.querySelectorAll('.tool-btn[data-tool]').forEach(function (b) {
     b.addEventListener('click', function () {
@@ -519,13 +564,15 @@ function init() {
   /* ---------- drive demo state machine ---------- */
   let driving = false;
   let seq = [], phase = 0, pt = 0, trials = 0, gripperHi = 0;
+  let camGoalY = 16;   // demo camera choreography: pan target height per phase
   const START_X = -23;   // gripper (robot-local x -15) aligns with tray plugs at world x -38
 
   // phase factories
   function act(dur, label, update, end) { return { label: label, dur: dur, update: update, end: end }; }
-  function cruise(getTo, dur, label) {
+  function cruise(getTo, dur, label, camY) {
     let from = null;
     return act(dur, label, function (k) {
+      if (camY !== undefined) camGoalY = camY;
       if (from === null) from = robot.position.x;
       const to = (typeof getTo === 'function') ? getTo() : getTo;
       const nx = from + (to - from) * k;
@@ -534,6 +581,20 @@ function init() {
       wheelRecs.forEach(function (w) { w.group.rotation.z -= dx / 11; });
     }, function () {
       robot.position.x = (typeof getTo === 'function') ? getTo() : getTo;
+    });
+  }
+
+  /* audit fix: amber designation highlight on camera-selected weeds */
+  function markWeed(w, on) {
+    w.group.traverse(function (o) {
+      if (o.isLineSegments) {
+        if (on) {
+          if (o.material._wbase === undefined) o.material._wbase = o.material.color.getHex();
+          o.material.color.setHex(AMBER);
+        } else if (o.material._wbase !== undefined) {
+          o.material.color.setHex(o.material._wbase);
+        }
+      }
     });
   }
 
@@ -553,6 +614,7 @@ function init() {
       const s = 0.75 + (i % 3) * 0.18;
       w.alive = true;
       w.group.scale.set(s, s, s);
+      markWeed(w, false);
     });
   }
   function pulse(x, z) {
@@ -594,31 +656,35 @@ function init() {
   function buildSeq(tool) {
     if (tool === 'gripper') {
       return [
-        act(0.4, 'SEQ 01 — ALIGN WITH TRAY'),
+        act(0.4, 'SEQ 01 — ALIGN WITH TRAY', function () { camGoalY = 16; }),
         act(0.8, 'SEQ 02 — LOWER GRIPPER', function (k) {
+          camGoalY = 9;
           modules.gripper.position.y = moduleRecs.gripper.base.y - 4 * k;
           plug.visible = plugEdge.visible = k > 0.9;
           plug.position.y = plugEdge.position.y = 10.5 - 4 * k;
         }),
-        act(0.5, 'SEQ 03 — GRIP PLUG'),
+        act(0.5, 'SEQ 03 — GRIP PLUG', function () { camGoalY = 9; }),
         act(0.7, 'SEQ 04 — WINCH LIFT', function (k) {
+          camGoalY = 11;
           modules.gripper.position.y = moduleRecs.gripper.base.y - 4 + 4 * k;
           plug.position.y = plugEdge.position.y = 6.5 + 4 * k;
         }),
-        cruise(function () { return holes[gripperHi].x + 15; }, 2.4, 'SEQ 05 — CARRY PLUG'),
+        cruise(function () { return holes[gripperHi].x + 15; }, 2.4, 'SEQ 05 — CARRY PLUG', 12),
         act(0.8, 'SEQ 06 — LOWER TO HOLE', function (k) {
+          camGoalY = 9;
           modules.gripper.position.y = moduleRecs.gripper.base.y - 4 * k;
           plug.position.y = plugEdge.position.y = 10.5 - 4 * k;
         }),
-        act(0.5, 'SEQ 07 — RELEASE', null, function () {
+        act(0.5, 'SEQ 07 — RELEASE', function () { camGoalY = 9; }, function () {
           plug.visible = plugEdge.visible = false;
           growPlant(gripperHi);
           passTrial('placement ' + (3 + gripperHi) + ' mm');
         }),
         act(0.7, 'SEQ 08 — STOW', function (k) {
+          camGoalY = 13;
           modules.gripper.position.y = moduleRecs.gripper.base.y - 4 + 4 * k;
         }),
-        cruise(START_X, 2.6, 'SEQ 09 — RETURN TO LANE START'),
+        cruise(START_X, 2.6, 'SEQ 09 — RETURN TO LANE START', 16),
         act(0.01, 'CYCLE COMPLETE', null, function () {
           gripperHi++;
           if (gripperHi >= holes.length) { gripperHi = 0; hidePlanted(); }
@@ -629,35 +695,52 @@ function init() {
       const targets = nearestWeeds(3);
       let ti = 0;
       return [
-        cruise(17, 2.4, 'SEQ 01 — CRUISE TO PATCH'),   // nozzles (robot-local -13) over the weed patch
+        cruise(17, 2.4, 'SEQ 01 — CRUISE TO PATCH', 12),   // nozzles (robot-local -13) over the weed patch
         act(0.9, 'SEQ 02 — AI SCAN (LAPTOP VISION)', function (k) {
+          frustum.visible = true;              // audit fix: frustum only during laptop-vision phases
           frustum.rotation.y = Math.sin(k * Math.PI * 2) * 0.07;
+          targets.forEach(function (w) { if (w.alive) markWeed(w, true); });
+        }, function () {
+          frustum.visible = false;
         }),
         act(0.7, 'SEQ 03 — METERED PULSE', null, function () {
           const w = targets[ti];
-          if (w) { pulse(w.group.position.x, w.group.position.z); killWeed(w); ti++; }
+          if (w) { markWeed(w, false); pulse(w.group.position.x, w.group.position.z); killWeed(w); ti++; }
           passTrial('target hit — ' + ti + '/3 this run');
         }),
         act(0.7, 'SEQ 04 — METERED PULSE', null, function () {
           const w = targets[ti];
-          if (w) { pulse(w.group.position.x, w.group.position.z); killWeed(w); ti++; }
+          if (w) { markWeed(w, false); pulse(w.group.position.x, w.group.position.z); killWeed(w); ti++; }
           passTrial('non-target spray 0%');
         }),
         act(0.7, 'SEQ 05 — METERED PULSE', null, function () {
           const w = targets[ti];
-          if (w) { pulse(w.group.position.x, w.group.position.z); killWeed(w); ti++; }
+          if (w) { markWeed(w, false); pulse(w.group.position.x, w.group.position.z); killWeed(w); ti++; }
           passTrial('liquid per target 2 ml');
         }),
-        cruise(START_X, 2.6, 'SEQ 06 — RETURN'),
+        cruise(START_X, 2.6, 'SEQ 06 — RETURN', 16),
         act(0.01, 'CYCLE COMPLETE', null, function () { restoreWeeds(); })
       ];
     }
     if (tool === 'weeder') {
       let cutFrom = null;
       return [
-        cruise(-24, 1.8, 'SEQ 01 — CRUISE TO ROW START'),
-        act(0.7, 'SEQ 02 — BLADE DOWN', function (k) { modules.weeder.position.y = moduleRecs.weeder.base.y - 2.2 * k; }),
-        act(5.6, 'SEQ 03 — SWEEP PASS (BLADE LIVE)', function (k) {
+        cruise(-24, 1.8, 'SEQ 01 — CRUISE TO ROW START', 12),
+        act(0.9, 'SEQ 02 — DESIGNATE TARGETS (LAPTOP VISION)', function (k) {
+          frustum.visible = true;              // audit fix: frustum only during laptop-vision phases
+          frustum.rotation.y = Math.sin(k * Math.PI * 2) * 0.07;
+        }, function () {
+          frustum.visible = false;
+          weeds.forEach(function (w) {
+            const p = w.group.position;
+            if (w.alive && p.z > 8 && p.z < 13.5) markWeed(w, true);
+          });
+        }),
+        act(0.7, 'SEQ 03 — BLADE DOWN', function (k) {
+          camGoalY = 10;
+          modules.weeder.position.y = moduleRecs.weeder.base.y - 2.2 * k;
+        }),
+        act(5.6, 'SEQ 04 — SWEEP PASS (BLADE LIVE)', function (k) {
           if (cutFrom === null) cutFrom = robot.position.x;
           const nx = cutFrom + (36 - cutFrom) * k;   // blade (robot-local -12) rakes x -36 → 24
           const dx = nx - robot.position.x;
@@ -666,35 +749,58 @@ function init() {
           weeds.forEach(function (w) {
             if (!w.alive) return;
             const p = w.group.position;
-            if (Math.abs(p.x - (robot.position.x + 3)) < 2.0 && p.z > 8 && p.z < 13.5) {
+            if (p.z <= 8 || p.z >= 13.5) return;
+            const d = Math.abs(p.x - (robot.position.x + 3));
+            if (d < 2.0) {
               killWeed(w);
               passTrial('weed removed · crop skipped');
-            }
+            } else if (d < 5.0) markWeed(w, true);
           });
         }),
-        act(0.7, 'SEQ 04 — BLADE UP', function (k) { modules.weeder.position.y = moduleRecs.weeder.base.y - 2.2 + 2.2 * k; }),
-        cruise(START_X, 2.8, 'SEQ 05 — RETURN'),
+        act(0.7, 'SEQ 05 — BLADE UP', function (k) {
+          camGoalY = 14;
+          modules.weeder.position.y = moduleRecs.weeder.base.y - 2.2 + 2.2 * k;
+        }),
+        cruise(START_X, 2.8, 'SEQ 06 — RETURN', 16),
         act(0.01, 'CYCLE COMPLETE', null, function () { restoreWeeds(); })
       ];
     }
     // seeder fallback
     return [
-      cruise(function () { return holes[0].x + 15; }, 2.4, 'SEQ 01 — CRUISE TO HOLE 1'),
-      act(0.7, 'SEQ 02 — DROP SEED', function (k) { modules.seeder.position.y = moduleRecs.seeder.base.y - 3 * k; }, function () {
+      cruise(function () { return holes[0].x + 15; }, 2.4, 'SEQ 01 — CRUISE TO HOLE 1', 12),
+      act(0.7, 'SEQ 02 — DROP SEED', function (k) {
+        camGoalY = 10;
+        modules.seeder.position.y = moduleRecs.seeder.base.y - 3 * k;
+      }, function () {
         growPlant(0, true); passTrial('seed metered — 1 per hole');
       }),
-      act(0.6, 'SEQ 03 — METER RESET', function (k) { modules.seeder.position.y = moduleRecs.seeder.base.y - 3 + 3 * k; }),
-      cruise(function () { return holes[1].x + 15; }, 2.0, 'SEQ 04 — CRUISE TO HOLE 2'),
-      act(0.7, 'SEQ 05 — DROP SEED', function (k) { modules.seeder.position.y = moduleRecs.seeder.base.y - 3 * k; }, function () {
+      act(0.6, 'SEQ 03 — METER RESET', function (k) {
+        camGoalY = 12;
+        modules.seeder.position.y = moduleRecs.seeder.base.y - 3 + 3 * k;
+      }),
+      cruise(function () { return holes[1].x + 15; }, 2.0, 'SEQ 04 — CRUISE TO HOLE 2', 12),
+      act(0.7, 'SEQ 05 — DROP SEED', function (k) {
+        camGoalY = 10;
+        modules.seeder.position.y = moduleRecs.seeder.base.y - 3 * k;
+      }, function () {
         growPlant(1, true); passTrial('spacing ±10 mm');
       }),
-      act(0.6, 'SEQ 06 — METER RESET', function (k) { modules.seeder.position.y = moduleRecs.seeder.base.y - 3 + 3 * k; }),
-      cruise(function () { return holes[2].x + 15; }, 2.0, 'SEQ 07 — CRUISE TO HOLE 3'),
-      act(0.7, 'SEQ 08 — DROP SEED', function (k) { modules.seeder.position.y = moduleRecs.seeder.base.y - 3 * k; }, function () {
+      act(0.6, 'SEQ 06 — METER RESET', function (k) {
+        camGoalY = 12;
+        modules.seeder.position.y = moduleRecs.seeder.base.y - 3 + 3 * k;
+      }),
+      cruise(function () { return holes[2].x + 15; }, 2.0, 'SEQ 07 — CRUISE TO HOLE 3', 12),
+      act(0.7, 'SEQ 08 — DROP SEED', function (k) {
+        camGoalY = 10;
+        modules.seeder.position.y = moduleRecs.seeder.base.y - 3 * k;
+      }, function () {
         growPlant(2, true); passTrial('emergence check queued');
       }),
-      act(0.6, 'SEQ 09 — METER RESET', function (k) { modules.seeder.position.y = moduleRecs.seeder.base.y - 3 + 3 * k; }),
-      cruise(START_X, 2.8, 'SEQ 10 — RETURN'),
+      act(0.6, 'SEQ 09 — METER RESET', function (k) {
+        camGoalY = 12;
+        modules.seeder.position.y = moduleRecs.seeder.base.y - 3 + 3 * k;
+      }),
+      cruise(START_X, 2.8, 'SEQ 10 — RETURN', 16),
       act(0.01, 'CYCLE COMPLETE', null, function () { hidePlanted(); })
     ];
   }
@@ -709,12 +815,13 @@ function init() {
     else state.t = 0;
     if (exBtn) { exBtn.classList.add('disabled'); exBtn.title = 'stop the demo to explode'; }
     if (driveBtn) { driveBtn.classList.add('active'); driveBtn.textContent = '[ stop ]'; }
-    frustum.visible = true;
+    frustum.visible = false;   // audit fix: frustum appears only during laptop-vision scan phases
     trials = 0;
     hidePlanted(true);
     holes.forEach(function (h) { h.filled = false; });
     restoreWeeds();
     robot.position.x = START_X;
+    camGoalY = 16;
     seq = buildSeq(activeTool);
     phase = 0; pt = 0;
     setStatus(seq[0].label);
@@ -725,6 +832,7 @@ function init() {
     if (!driving) return;
     driving = false;
     seq = []; phase = 0; pt = 0;
+    camGoalY = 16;
     if (exBtn) { exBtn.classList.remove('disabled'); exBtn.title = ''; }
     if (driveBtn) { driveBtn.classList.remove('active'); driveBtn.textContent = '[ drive demo ]'; }
     frustum.visible = false;
@@ -770,7 +878,13 @@ function init() {
     const dt = Math.min(t - last, 0.05);
     last = t;
     if (!running) return;
-    robot.position.y = reduced ? 0 : Math.sin(t * 0.9) * 1.4;
+    // audit fix: bob stays above the grid (wheels used to sink through it)
+    const bobAmp = driving ? 0.22 : 0.5;
+    robot.position.y = reduced ? 0 : (Math.sin(t * (driving ? 7 : 1.1)) * 0.5 + 0.5) * bobAmp;
+    shadow.position.x = robot.position.x;
+    shadow.material.opacity = 0.32 - robot.position.y * 0.14;
+    const ssc = 1 + robot.position.y * 0.05;
+    shadow.scale.set(1.18 * ssc, 0.78 * ssc, 1);
 
     if (driving && seq.length) {
       const ph = seq[phase];
@@ -785,6 +899,7 @@ function init() {
       }
       controls.target.x += (robot.position.x * 0.75 - controls.target.x) * 0.06;
     }
+    controls.target.y += (camGoalY - controls.target.y) * 0.06;
 
     // explode repositioning — modules excluded while driving (phases own them)
     records.forEach(function (r) {

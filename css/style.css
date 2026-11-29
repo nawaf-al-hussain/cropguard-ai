@@ -421,6 +421,8 @@ html.js [data-reveal-group] > * { opacity: 0; transform: translateY(26px); }
   .sec { padding: 78px 0; }
   .hero { padding-top: 96px; }
   .wrap, .hero-inner { width: calc(100% - 40px); }
+  /* audit fix: HUD lines used to overlap on narrow screens */
+  .stage-hud { flex-direction: column; align-items: flex-start; gap: 4px; font-size: 10px; }
   .hero-stats { gap: 20px; }
   .stat-n { font-size: 21px; }
   .op-panel { padding: 24px 20px; }
