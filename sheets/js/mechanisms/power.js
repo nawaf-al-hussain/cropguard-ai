@@ -15,6 +15,7 @@
    topology, fuse ratings and currents are the real build values.
    ========================================================================= */
 import { HUES, mod, clamp01, smooth } from '../kit.js';
+import { rpart, sla7, esp32devkit, bts7960, lm2596, estop, xt60, PM } from '../product.js';
 
 // ---------- currents and voltages (from compute_power_budget.py outputs) ----------
 const BUS = [[0, 0.0], [18, 0.0], [40, 12.6], [128, 12.6], [148, 11.4], [228, 11.5], [252, 12.4], [360, 12.4]];
@@ -39,8 +40,8 @@ const C = { up: HUES.blue, logic: HUES.ochre, drive: HUES.grey, stop: HUES.red, 
 
 // wire paths (x, y, z), reused by the tube and its flow stream
 const V = (x, y, z) => [x, y, z];
-const MAIN_RED = [V(-4.6, 2.5, -1.55), V(-2.9, 0.8, -1.55), V(-1.9, 0.8, -0.45), V(-0.9, 0.85, -1.3), V(0.1, 0.8, -0.5), V(0.3, 0.78, 0.1)];
-const MAIN_BLK = [V(-4.6, 2.1, -1.2), V(-2.4, 0.55, -0.7), V(-0.2, 0.5, -0.3), V(0.3, 0.46, 0.1)];
+const MAIN_RED = [V(-4.25, 2.56, -1.4), V(-2.9, 0.8, -1.55), V(-1.9, 0.8, -0.45), V(-0.9, 0.85, -1.3), V(0.1, 0.8, -0.5), V(0.3, 0.78, 0.1)];
+const MAIN_BLK = [V(-3.8, 2.56, -1.4), V(-2.4, 0.55, -0.7), V(-0.2, 0.5, -0.3), V(0.3, 0.46, 0.1)];
 const BR_L = [V(0.3, 0.78, -2.3), V(1.5, 0.75, -2.3), V(2.9, 0.75, -2.3), V(4.7, 0.65, -2.3), V(6.0, 0.5, -2.3)];
 const BR_R = [V(0.3, 0.78, -1.1), V(1.5, 0.75, -1.1), V(2.9, 0.75, -1.1), V(4.7, 0.65, -1.1), V(6.0, 0.5, -1.1)];
 const BR_UB = [V(0.3, 0.78, 0.1), V(1.5, 0.75, 0.1), V(2.9, 0.75, 0.1), V(3.9, 0.75, 0.1)];
@@ -148,24 +149,16 @@ export default {
       root.add(st);
     });
 
-    /* ---------- battery ---------- */
-    const sla = part(box(3.8, 2.3, 1.7), M.dark);
-    sla.position.set(-5.0, 1.15, -1.4);
+    /* ---------- battery: 12 V 7 Ah SLA, 151 x 93.5 x 65 mm ---------- */
+    const uP = 0.025;                     // units per mm on this sheet
+    const sla = sla7();
+    sla.scale.setScalar(uP);
+    sla.position.set(-5.0, 1.175, -1.4);
     root.add(sla);
-    [-1.55, 2.05].forEach((dx) => {
-      const term = part(vCyl(0.14, 0.28, 10), M.copper);
-      term.position.set(-5.0 - 1.4 + dx, 2.42, -1.75);
-      root.add(term);
-    });
-    const carry = part(box(2.6, 0.12, 0.3), M.steel);
-    carry.position.set(-5.0, 2.4, -1.05);
-    root.add(carry);
-    const label = part(box(2.2, 1.1, 0.02), M.alloy, { edges: 0 });
-    label.position.set(-5.0, 1.2, -0.54);
-    root.add(label);
 
     /* ---------- XT60, main fuse, rocker ---------- */
-    const xt = part(box(0.6, 0.5, 0.9), yellow);
+    const xt = xt60();
+    xt.scale.setScalar(uP);
     xt.position.set(-2.9, 0.4, -1.55);
     root.add(xt);
     const fuseMainBody = part(box(1.3, 0.55, 0.7), M.valve);
@@ -211,24 +204,10 @@ export default {
 
     /* ---------- BTS7960 drivers + motors ---------- */
     [[-2.3], [-1.1]].forEach(([bz]) => {
-      const b = part(box(1.6, 0.14, 1.5), M.valve);
-      b.position.set(3.6, 0.3, bz);
+      const b = bts7960();
+      b.scale.setScalar(0.03);
+      b.position.set(3.6, 0.31, bz);
       root.add(b);
-      for (let k = 0; k < 4; k++) {
-        const fin = part(box(1.3, 0.55, 0.08), M.steel, { edges: 0, outline: false });
-        fin.position.set(3.6, 0.62, bz - 0.5 + k * 0.3);
-        root.add(fin);
-      }
-      [[-0.45], [0.45]].forEach(([dx]) => {
-        const t = part(box(0.3, 0.4, 0.3), M.dark, { edges: 0 });
-        t.position.set(3.6 + dx, 0.55, bz + 0.72);
-        root.add(t);
-      });
-      for (let k = 0; k < 3; k++) {
-        const pin = part(vCyl(0.035, 0.16, 6), M.copper, { edges: 0, outline: false });
-        pin.position.set(3.0 + k * 0.14, 0.72, bz - 0.82);
-        root.add(pin);
-      }
       // motor: terminal block + spinning shaft stub
       const mTerm = part(box(0.5, 0.5, 0.6), M.dark);
       mTerm.position.set(6.0, 0.4, bz);
@@ -280,56 +259,38 @@ export default {
     root.add(pTube);
 
     /* ---------- buck + logic rail + ESP32 ---------- */
-    const buck = part(box(1.4, 0.14, 1.0), M.valve);
-    buck.position.set(3.5, 0.3, 2.3);
+    const buck = lm2596();
+    buck.scale.setScalar(uP * 1.15);
+    buck.position.set(3.5, 0.32, 2.3);
     root.add(buck);
-    const toroid = part(new THREE.TorusGeometry(0.3, 0.11, 8, 18), M.dark, { outline: false });
-    toroid.rotation.x = Math.PI / 2;
-    toroid.position.set(3.3, 0.45, 2.3);
-    root.add(toroid);
-    const trim = part(box(0.22, 0.22, 0.22), M.steel, { outline: false });
-    trim.position.set(3.9, 0.45, 2.1);
-    root.add(trim);
     const lgBar = part(box(0.2, 0.2, 1.4), M.copper);
     lgBar.position.set(5.2, 0.55, 2.3);
     root.add(lgBar);
     const capL = part(vCyl(0.22, 0.6, 12), blk, { outline: false });
     capL.position.set(5.9, 0.45, 1.75);
     root.add(capL);
-    const esp = part(box(0.8, 0.1, 0.5), M.valve);
-    esp.position.set(6.5, 0.35, 2.55);
+    const esp = esp32devkit();
+    esp.scale.setScalar(uP);
+    esp.position.set(6.5, 0.37, 2.55);
     root.add(esp);
-    const canE = part(box(0.3, 0.09, 0.3), M.steel, { outline: false });
-    canE.position.set(6.4, 0.42, 2.6);
-    root.add(canE);
-    const usbE = part(box(0.12, 0.08, 0.16), M.dark, { outline: false });
-    usbE.position.set(6.95, 0.36, 2.55);
-    root.add(usbE);
     const ledBoot = part(vCyl(0.045, 0.09, 8), toon(HUES.blue), { edges: 0, outline: false });
-    ledBoot.position.set(6.3, 0.44, 2.4);
+    ledBoot.position.set(6.35, 0.46, 2.42);
     root.add(ledBoot);
     const ledInt = part(vCyl(0.045, 0.09, 8), red, { edges: 0, outline: false });
-    ledInt.position.set(6.62, 0.44, 2.4);
+    ledInt.position.set(6.62, 0.46, 2.42);
     root.add(ledInt);
 
-    /* ---------- e-stop station (logic-rated) ---------- */
+    /* ---------- e-stop station (logic-rated, 22 mm mount, 40 mm mushroom) ---------- */
     const esBase = part(box(1.3, 0.3, 1.1), M.dark);
     esBase.position.set(-4.6, 0.15, 3.3);
     root.add(esBase);
     const esPost = part(vCyl(0.16, 0.6, 12), M.steel);
     esPost.position.set(-4.6, 0.6, 3.3);
     root.add(esPost);
-    const esBox = part(box(0.85, 0.5, 0.5), M.valve);
-    esBox.position.set(-4.6, 1.25, 3.3);
-    root.add(esBox);
-    const mushroom = new THREE.Group();
-    mushroom.position.set(-4.6, 1.62, 3.3);
-    root.add(mushroom);
-    mushroom.add(part(new THREE.SphereGeometry(0.32, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), red));
-    const guard = part(new THREE.TorusGeometry(0.42, 0.045, 8, 22), yellow, { outline: false });
-    guard.rotation.x = Math.PI / 2;
-    guard.position.set(-4.6, 1.58, 3.3);
-    root.add(guard);
+    const estopG = estop();
+    estopG.scale.setScalar(uP);
+    estopG.position.set(-4.6, 1.45, 3.3);
+    root.add(estopG);
     // contact block behind: two blades that separate when pressed
     const bladeL = part(box(0.07, 0.6, 0.16), M.copper);
     bladeL.position.set(-4.25, 1.15, 3.05);
@@ -384,7 +345,8 @@ export default {
 
       // rocker + mushroom + contact blades
       rocker.rotation.x = 0.55 * (1 - smooth(18, 26, f));
-      mushroom.position.y = 1.62 - 0.24 * pressK;
+      estopG.dome.position.y = -0.12 * pressK;            // press: 5 mm travel
+      estopG.dome.rotation.y = 1.2 * smooth(300, 306, f); // twist-release pops it
       bladeL.rotation.z = 0.45 * pressK;
       bladeR.rotation.z = -0.45 * pressK;
       void dt;
