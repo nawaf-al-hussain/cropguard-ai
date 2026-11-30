@@ -259,6 +259,23 @@
     });
   }
 
+  /* ---------- pause sheet simulations scrolled out of view ---------- */
+  /* every sheet iframe runs its own 3D render loop; sheet.js checks
+     __sheetHostVisible each frame and skips all work while it is false.
+     Standalone use (opened directly) never sets it, so sheets still animate. */
+  document.querySelectorAll('iframe[src*="layout=figure"]').forEach(function (fr) {
+    var vis = true;
+    var apply = function () {
+      try { if (fr.contentWindow) fr.contentWindow.__sheetHostVisible = vis; } catch (e) { /* not ready yet */ }
+    };
+    /* a lazy iframe that loads while off-screen gets the stored state on load */
+    fr.addEventListener('load', function () { setTimeout(apply, 60); });
+    new IntersectionObserver(function (entries) {
+      vis = entries[0].isIntersecting;
+      apply();
+    }, { rootMargin: '160px 0px' }).observe(fr);
+  });
+
   /* ---------- gate simulator (illustrative scoring) ---------- */
   const gateRun = document.getElementById('gateRun');
   const gateRows = document.getElementById('gateRows');

@@ -301,6 +301,9 @@ body[data-layout="figure"] .card {
   border: 1px solid var(--rule); box-shadow: 0 1px 2px rgba(22, 27, 38, .06), 0 12px 32px -18px rgba(22, 27, 38, .25);
 }
 body[data-layout="figure"] .stage { position: fixed; inset: 0; height: auto; z-index: 1; background: none; border: 0; }
+/* keep the model on the paper card - near the frame edge, geometry used to
+   draw past the card's rounded corner onto the page background */
+body[data-layout="figure"] #gl { clip-path: inset(16px round 18px); }
 .fig {
   position: fixed; inset: 16px; z-index: 2; pointer-events: none;
   padding: 20px 26px 18px; display: flex; flex-direction: column; justify-content: space-between;
@@ -339,6 +342,7 @@ body[data-layout="figure"] .stage { position: fixed; inset: 0; height: auto; z-i
 
 @media (max-width: 760px) {
   body[data-layout="figure"] .card, .fig { inset: 8px; }
+  body[data-layout="figure"] #gl { clip-path: inset(8px round 18px); }
   .fig { padding: 12px 12px 10px; }
   .fig-head { flex-direction: column-reverse; gap: 8px; }
   .fig-title { text-align: left; }

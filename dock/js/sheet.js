@@ -553,6 +553,11 @@ export function createSheet(mech, { layout: forcedLayout } = {}) {
   const tmpV = new THREE.Vector3();
 
   function frame() {
+    requestAnimationFrame(frame);
+    // hidden tab, or scrolled out of the host page (__sheetHostVisible is set by
+    // the embedding page's IntersectionObserver): skip all work. The clock keeps
+    // running, so the simulation resumes with one capped step - no jump.
+    if (document.hidden || window.__sheetHostVisible === false) return;
     const dt = Math.min(clock.getDelta(), 0.05);
     // the rate follows the input with some inertia
     state.rate += (D.target(state.input) - state.rate) * (1 - Math.exp(-dt * (D.inertia ?? 1.4)));
@@ -587,7 +592,6 @@ export function createSheet(mech, { layout: forcedLayout } = {}) {
     if (chart) drawChart();
     drawPlot();
     updateGauge();
-    requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
 
