@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CropGuard AI — Build Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* paper-light drafting theme — same family as the inkworks sheets */
+:root {
+  --paper: #f2f4ef; --card: #fbfcfa; --ink: #161b26; --mut: #4a5263; --faint: #7c8595;
+  --rule: #d9dee6; --rule2: #c3cad4; --leaf: #2e7d44; --leafbg: #e7f2e7;
+  --amber: #a86e1a; --amberbg: #f7ecd8; --red: #b0453d; --redbg: #f6e4e2;
+  --fd: 'Space Grotesk', sans-serif; --fm: 'IBM Plex Mono', monospace;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { background: var(--paper); color: var(--ink); font-family: var(--fd); font-size: 15px; line-height: 1.6; -webkit-font-smoothing: antialiased; }
+.mono { font-family: var(--fm); }
+
+/* ---------- top bar ---------- */
+.topbar { position: sticky; top: 0; z-index: 10; background: rgba(242,244,239,.94); backdrop-filter: blur(6px);
+  border-bottom: 1px solid var(--rule2); }
+.topbar-in { max-width: 1100px; margin: 0 auto; padding: 12px 20px 0; }
+.topbar-row { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+.brandmark { width: 26px; height: 26px; align-self: center; flex: none; }
+.topbar h1 { font-size: 17px; font-weight: 700; letter-spacing: .02em; }
+.topbar h1 em { font-style: normal; color: var(--leaf); }
+.topbar-tag { font-size: 11px; color: var(--mut); letter-spacing: .08em; }
+.topbar a.back { margin-left: auto; font-size: 11.5px; color: var(--ink); text-decoration: none;
+  border-bottom: 1px solid var(--rule2); white-space: nowrap; }
+.topbar a.back:hover { border-bottom-color: var(--ink); }
+
+/* ---------- tabs ---------- */
+.bp-tabs { display: flex; gap: 4px; margin-top: 10px; overflow-x: auto; scrollbar-width: none; }
+.bp-tabs::-webkit-scrollbar { display: none; }
+.bp-tabs button { appearance: none; border: 1px solid transparent; background: none; cursor: pointer;
+  font: 600 12px/1 var(--fm); letter-spacing: .1em; color: var(--mut); padding: 10px 14px 12px;
+  border-radius: 8px 8px 0 0; border-bottom: none; white-space: nowrap; }
+.bp-tabs button:hover { color: var(--ink); }
+.bp-tabs button[aria-selected="true"] { color: var(--ink); background: var(--card);
+  border-color: var(--rule2); position: relative; top: 1px; }
+.bp-tabs button .n { color: var(--faint); font-weight: 400; margin-right: 6px; }
+.bp-tabs button[aria-selected="true"] .n { color: var(--leaf); }
+
+/* ---------- panels ---------- */
+.bp-panel { max-width: 1100px; margin: 0 auto; padding: 26px 20px 60px; }
+.bp-panel[hidden] { display: none; }
+.panel-head { display: flex; align-items: baseline; gap: 12px; border-bottom: 2px solid var(--ink); padding-bottom: 10px; margin-bottom: 18px; }
+.panel-head h2 { font-size: clamp(19px, 3.4vw, 25px); font-weight: 700; letter-spacing: .01em; }
+.panel-head .dwg { font-size: 11px; color: var(--mut); letter-spacing: .08em; margin-left: auto; white-space: nowrap; }
+.lead { font-size: 15px; max-width: 74ch; }
+.lead b { font-weight: 600; }
+.note { font-size: 12.5px; color: var(--mut); }
+.sec-label { font: 600 11.5px/1 var(--fm); letter-spacing: .12em; color: var(--mut);
+  margin: 26px 0 10px; text-transform: uppercase; }
+.sec-label::before { content: '— '; color: var(--leaf); }
+
+/* cards + grids */
+.grid-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 16px 0 4px; }
+.stat { background: var(--card); border: 1px solid var(--rule); border-radius: 10px; padding: 12px 14px; }
+.stat .v { font: 600 clamp(17px, 2.6vw, 22px)/1.2 var(--fm); color: var(--ink); }
+.stat .v em { font-style: normal; color: var(--leaf); }
+.stat .k { font-size: 11px; color: var(--mut); letter-spacing: .06em; margin-top: 3px; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.card { background: var(--card); border: 1px solid var(--rule); border-radius: 10px; padding: 14px 16px; }
+.card h3 { font-size: 14.5px; font-weight: 600; margin-bottom: 6px; }
+.card p, .card li { font-size: 13px; color: var(--ink); }
+.card ul { padding-left: 18px; display: grid; gap: 4px; }
+.card .m { font: 500 11.5px/1.5 var(--fm); color: var(--mut); }
+
+/* fix chips */
+.fixlist { display: grid; gap: 8px; margin-top: 12px; }
+.fix { display: flex; gap: 12px; background: var(--card); border: 1px solid var(--rule); border-radius: 10px; padding: 10px 14px; }
+.fix .badge { flex: none; align-self: flex-start; font: 600 10.5px/1 var(--fm); letter-spacing: .08em;
+  color: var(--leaf); background: var(--leafbg); border-radius: 99px; padding: 5px 10px; margin-top: 2px; }
+.fix p { font-size: 13px; }
+.fix p b { font-weight: 600; }
+
+/* tables */
+.tscroll { overflow-x: auto; border: 1px solid var(--rule); border-radius: 10px; background: var(--card); }
+table.bt { width: 100%; border-collapse: collapse; font-size: 12.8px; min-width: 560px; }
+table.bt th { font: 600 10.5px/1.3 var(--fm); letter-spacing: .1em; text-transform: uppercase; color: var(--mut);
+  text-align: left; padding: 10px 12px; border-bottom: 1.5px solid var(--ink); white-space: nowrap; }
+table.bt td { padding: 8px 12px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+table.bt tr:last-child td { border-bottom: none; }
+table.bt td.m, table.bt th.r { font-family: var(--fm); }
+table.bt td.r, table.bt th.r { text-align: right; white-space: nowrap; }
+table.bt tr.grp td { background: #eef1ec; font: 600 11px/1.4 var(--fm); letter-spacing: .1em;
+  text-transform: uppercase; color: var(--mut); padding: 7px 12px; }
+table.bt tr.total td { font-weight: 700; border-top: 2px solid var(--ink); }
+table.bt td .dim { color: var(--faint); }
+.pin-hl { color: var(--leaf); font-weight: 600; }
+
+/* budget bars */
+.bars { display: grid; gap: 8px; }
+.bar-row { display: grid; grid-template-columns: 210px 1fr 64px; align-items: center; gap: 12px; }
+.bar-row .cat { font: 500 11.5px/1.3 var(--fm); color: var(--mut); }
+.bar-row .track { height: 10px; background: #e6e9e3; border-radius: 99px; overflow: hidden; }
+.bar-row .fill { height: 100%; background: var(--leaf); border-radius: 99px; }
+.bar-row .val { font: 600 12px/1 var(--fm); text-align: right; }
+.bar-row.add .fill { background: var(--amber); }
+.bar-row.add .cat { color: var(--amber); }
+
+/* wiring rail tree */
+.railtree { display: grid; gap: 8px; }
+.rail-main { background: var(--card); border: 1.5px solid var(--ink); border-radius: 10px; padding: 12px 16px;
+  font-size: 13.5px; display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; }
+.rail-main .step { white-space: nowrap; }
+.rail-main .step b { font-weight: 600; }
+.rail-main .arr { color: var(--faint); font-family: var(--fm); }
+.branches { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; margin-top: 4px; }
+.branch { background: var(--card); border: 1px solid var(--rule); border-left: 4px solid var(--leaf);
+  border-radius: 8px; padding: 10px 12px; font-size: 12.5px; }
+.branch .fuse { font: 600 11.5px/1 var(--fm); color: var(--leaf); letter-spacing: .06em; }
+.branch .dest { margin-top: 3px; }
+.branch .via { color: var(--faint); font-size: 11.5px; }
+.rules { display: grid; gap: 8px; margin-top: 12px; }
+.rule { display: flex; gap: 10px; font-size: 13px; background: var(--card); border: 1px solid var(--rule);
+  border-radius: 8px; padding: 9px 13px; }
+.rule .dot { flex: none; width: 8px; height: 8px; border-radius: 99px; background: var(--leaf); margin-top: 7px; }
+.rule.warn .dot { background: var(--amber); }
+.rule b { font-weight: 600; }
+
+/* mech */
+.mod { position: relative; }
+.mod .tag { position: absolute; top: 12px; right: 14px; font: 600 10px/1 var(--fm); letter-spacing: .08em;
+  color: var(--mut); background: var(--paper); border: 1px solid var(--rule2); border-radius: 99px; padding: 4px 9px; }
+.mod h3 .servo { font: 500 11px/1 var(--fm); color: var(--leaf); margin-left: 6px; }
+
+/* instructions */
+.phase { margin: 0 0 22px; }
+.phase-h { display: flex; align-items: baseline; gap: 10px; margin-bottom: 10px; }
+.phase-h .pn { font: 600 12px/1 var(--fm); color: var(--leaf); letter-spacing: .1em; }
+.phase-h h3 { font-size: 16px; font-weight: 700; }
+.phase-h .pc { font: 500 11px/1 var(--fm); color: var(--faint); margin-left: auto; }
+.steps { display: grid; gap: 6px; }
+.step-row { display: grid; grid-template-columns: 44px 1fr; gap: 12px; background: var(--card);
+  border: 1px solid var(--rule); border-radius: 9px; padding: 9px 14px 9px 10px; }
+.step-row .sn { font: 600 12px/1.7 var(--fm); color: var(--faint); text-align: center; }
+.step-row h4 { font-size: 13.5px; font-weight: 600; }
+.step-row p { font-size: 12.5px; color: var(--mut); margin-top: 1px; }
+.step-row.bench { border-left: 4px solid var(--amber); background: var(--amberbg); }
+.step-row.bench .sn { color: var(--amber); }
+.step-row.bench h4 .bt { font: 600 9.5px/1 var(--fm); letter-spacing: .1em; color: #fff; background: var(--amber);
+  border-radius: 99px; padding: 3px 8px; margin-left: 8px; vertical-align: 2px; }
+
+.foot { max-width: 1100px; margin: 0 auto; padding: 0 20px 40px; font: 500 11px/1.7 var(--fm);
+  color: var(--faint); letter-spacing: .04em; }
+.foot b { color: var(--mut); }
+
+@media (max-width: 760px) {
+  .grid-stats { grid-template-columns: repeat(2, 1fr); }
+  .grid2, .grid3 { grid-template-columns: 1fr; }
+  .bar-row { grid-template-columns: 150px 1fr 56px; gap: 8px; }
+  .panel-head { flex-wrap: wrap; }
+  .panel-head .dwg { margin-left: 0; width: 100%; white-space: normal; }
+  .topbar-in { padding: 10px 14px 0; }
+  .bp-panel { padding: 20px 14px 46px; }
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-in">
+    <div class="topbar-row">
+      <svg class="brandmark" viewBox="0 0 64 64" aria-hidden="true">
+        <rect x="4" y="4" width="56" height="56" fill="none" stroke="#161b26" stroke-width="4"/>
+        <path d="M32 48 C 32 36, 20 34, 18 22 C 30 24, 34 30, 33 40 M33 44 C 33 30, 44 28, 46 16 C 36 20, 32 28, 33 38"
+              fill="none" stroke="#2e7d44" stroke-width="4.5" stroke-linecap="round"/>
+      </svg>
+      <h1>CROPGUARD<em>_AI</em> — BUILD DASHBOARD</h1>
+      <span class="topbar-tag mono">DWG CG-BD-001 · corrected generated plan</span>
+      <a class="back mono" href="../" target="_blank" rel="noopener">← back to the site</a>
+    </div>
+    <div class="bp-tabs" role="tablist" aria-label="Build dashboard sections">
+      <button role="tab" id="tab-info" aria-controls="p-info" aria-selected="true"><span class="n">01</span>INFO</button>
+      <button role="tab" id="tab-parts" aria-controls="p-parts" aria-selected="false"><span class="n">02</span>PARTS</button>
+      <button role="tab" id="tab-wiring" aria-controls="p-wiring" aria-selected="false"><span class="n">03</span>WIRING</button>
+      <button role="tab" id="tab-mech" aria-controls="p-mech" aria-selected="false"><span class="n">04</span>MECH</button>
+      <button role="tab" id="tab-instr" aria-controls="p-instr" aria-selected="false"><span class="n">05</span>INSTRUCTIONS</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= 01 INFO ================= -->
+<section class="bp-panel" id="p-info" role="tabpanel" aria-labelledby="tab-info">
+  <div class="panel-head"><h2>Project information</h2><span class="dwg mono">CG-BD-001 · REV A · 2 DEC 2026</span></div>
+  <p class="lead">The CropGuard AI build plan — <b>a 2WD agricultural rover with a quick-swap tool dock</b> for seedling
+  transplanting, mechanical weeding, targeted spraying and pollination assist — as a single interactive dashboard.
+  The sequence and layout originate from a <b>blueprint.io generated plan</b> run against our architecture prompt;
+  every number here is corrected to the priced BOM and the motor/power budget before being shown. Build from this
+  page and the two build documents — not from the generated plan itself.</p>
+
+  <p class="sec-label">corrections applied vs the generated plan</p>
+  <div class="fixlist">
+    <div class="fix"><span class="badge">FIX 1</span><p><b>Dock connector resized: GX16-8 → GX16-10.</b> The generated pinout
+    pushed the transplanter's 7.5 A servo peak through one 5 V pin pair (GX16 contacts rate 3–5 A). The 10-pin layout
+    parallels 2×5 V + 2×GND and reserves 4 signal pins — and makes a 12 V-onto-servo misplug physically impossible.</p></div>
+    <div class="fix"><span class="badge">FIX 2</span><p><b>GPIO12 removed from the pin map.</b> It is the MTDI strapping pin —
+    anything pulling it high at boot bricks flashing. Nothing attaches to GPIO12/0/2/5/15; the pin map uses 18 safe pins.</p></div>
+    <div class="fix"><span class="badge">FIX 3</span><p><b>Module-ID resistor codes verified by computation.</b>
+    680 Ω / 1.5 kΩ / 3.3 kΩ / 6.8 kΩ → ADC 2438 / 1638 / 952 / 525, worst-case adjacent gap 309 codes even at 5 % tolerance —
+    more than 10× typical ADC noise. Empty dock ≈ 4095, short = 0, both far from every band.</p></div>
+    <div class="fix"><span class="badge">FIX 4</span><p><b>BOM re-priced in ৳ from Dhaka retailers.</b> The generated
+    $234.10 list omitted the SLA charger, harness wire, branch fuse holders, the four ID resistors and the field
+    consumables (~৳3,000 of lines). The parts tab is the complete buying list: 20 priced lines, ৳24,774 committed.</p></div>
+    <div class="fix"><span class="badge">KEPT</span><p><b>What the generated plan got right stays:</b> the five-rail fused
+    distribution, UBEC + 4700 µF servo rail, LM2596 logic rail, INA219 inside the main harness, explicit star-ground
+    short-check, e-stop as a logic-only part, and its well-ordered 19-step assembly sequence (five bench tests inserted).</p></div>
+  </div>
+
+  <p class="sec-label">headline numbers</p>
+  <div class="grid-stats">
+    <div class="stat"><div class="v"><em>৳24,774</em></div><div class="k">committed build cost · cap ৳25,000 · ৳226 formal margin</div></div>
+    <div class="stat"><div class="v">24</div><div class="k">build steps — 19 from the generated plan + 5 bench tests</div></div>
+    <div class="stat"><div class="v">4<em>+1</em></div><div class="k">tool modules on a resistive-coded quick-swap dock</div></div>
+    <div class="stat"><div class="v">18</div><div class="k">ESP32 GPIO in use · zero strapping pins touched</div></div>
+    <div class="stat"><div class="v">12 kg</div><div class="k">design mass incl. heaviest module</div></div>
+    <div class="stat"><div class="v">640×305×365</div><div class="k">mm envelope X·Y·Z</div></div>
+    <div class="stat"><div class="v">10 A</div><div class="k">firmware stall cutoff — INA219 on the main rail, &gt;1 s</div></div>
+    <div class="stat"><div class="v">0.30 m/s</div><div class="k">operating speed on the prepared demo plot (29 % PWM)</div></div>
+  </div>
+
+  <p class="sec-label">architecture in one paragraph</p>
+  <p class="lead" style="font-size:13.5px">One ESP32 DevKit V1 runs the whole control loop: two 37GB 12 V 200 RPM gearmotors
+  on BTS7960 drivers (VCC at 3.3 V, verified at bring-up), IR/magnetic encoders for odometry, five MG996R servos on an
+  isolated UBEC rail, a relay-switched peristaltic pump, and a resistive-coded dock that tells the firmware which tool
+  is mounted. AI runs laptop-side on a reused webcam — <b>reporting only, never actuation</b>. Demos run on a prepared
+  raised-bed plot with brinjal seedlings; the sprayer carries <b>water + food dye only, never chemicals</b>.</p>
+</section>
+
+<!-- ================= 02 PARTS ================= -->
+<section class="bp-panel" id="p-parts" role="tabpanel" aria-labelledby="tab-parts" hidden>
+  <div class="panel-head"><h2>Parts &amp; budget</h2><span class="dwg mono">SOURCES: TECHSHOPBD · ROBOTICSBD · DREAM RC · BDBTRONICS · ELECTROXBD · 26 NOV 2026</span></div>
+  <p class="lead">Twenty priced line groups from the Bangladesh market check — this is the <b>buying list</b>. The generated
+  plan's USD list was a subset: it missed the charger, harness wire, branch fuse holders, ID resistors and consumables.
+  Match part numbers, not prices.</p>
+
+  <p class="sec-label">budget allocation · ৳24,774 committed of ৳25,000 cap</p>
+  <div class="bars">
+    <div class="bar-row"><span class="cat">A · shared base platform</span><div class="track"><div class="fill" style="width:47.2%"></div></div><span class="val">11,698</span></div>
+    <div class="bar-row"><span class="cat">B · module interface</span><div class="track"><div class="fill" style="width:3.4%"></div></div><span class="val">850</span></div>
+    <div class="bar-row"><span class="cat">C · transplanter module</span><div class="track"><div class="fill" style="width:11.2%"></div></div><span class="val">2,762</span></div>
+    <div class="bar-row"><span class="cat">D · weeding module</span><div class="track"><div class="fill" style="width:6.5%"></div></div><span class="val">1,604</span></div>
+    <div class="bar-row"><span class="cat">E · sprayer module</span><div class="track"><div class="fill" style="width:5.0%"></div></div><span class="val">1,230</span></div>
+    <div class="bar-row"><span class="cat">F · AI / camera</span><div class="track"><div class="fill" style="width:5.5%"></div></div><span class="val">1,370</span></div>
+    <div class="bar-row"><span class="cat">G · fourth-module reserve</span><div class="track"><div class="fill" style="width:7.8%"></div></div><span class="val">1,920</span></div>
+    <div class="bar-row"><span class="cat">H · plot &amp; consumables</span><div class="track"><div class="fill" style="width:10.9%"></div></div><span class="val">2,700</span></div>
+    <div class="bar-row add"><span class="cat">+ power-system additions</span><div class="track"><div class="fill" style="width:2.6%"></div></div><span class="val">640</span></div>
+  </div>
+
+  <p class="sec-label">priced bill of materials</p>
+  <div class="tscroll">
+    <table class="bt">
+      <thead><tr><th>Subsystem</th><th>Component</th><th class="r">Qty</th><th>Key specification</th><th class="r">৳</th></tr></thead>
+      <tbody>
+        <tr class="grp"><td colspan="5">Base platform</td></tr>
+        <tr><td></td><td>ESP32 DevKit V1 (WROOM-32)</td><td class="r">1</td><td>dual-core 240 MHz, Wi-Fi, LEDC PWM</td><td class="r">520</td></tr>
+        <tr><td></td><td>BTS7960 43 A motor driver</td><td class="r">2</td><td>H-bridge, over-temperature protection</td><td class="r">1,038</td></tr>
+        <tr><td></td><td>37GB 12 V geared motor, 200 RPM</td><td class="r">2</td><td>class 10 kg·cm floor · 7–20 A stall</td><td class="r">1,700</td></tr>
+        <tr><td></td><td>Wheel encoder kit (IR/magnetic)</td><td class="r">1</td><td>pair for odometry (37GB has none)</td><td class="r">250</td></tr>
+        <tr><td></td><td>100 mm rubber wheels</td><td class="r">2</td><td>torque-optimal on prepared path</td><td class="r">160</td></tr>
+        <tr><td></td><td>50 mm heavy-duty casters</td><td class="r">2</td><td>front/rear support</td><td class="r">560</td></tr>
+        <tr><td></td><td>12 V 7 Ah SLA battery + charger</td><td class="r">1</td><td>45-min session = 19 % capacity</td><td class="r">1,750</td></tr>
+        <tr><td></td><td>E-stop 16 mm (logic-rated)</td><td class="r">1</td><td>switches driver enable lines</td><td class="r">130</td></tr>
+        <tr><td></td><td>LM2596 buck + 5 A UBEC</td><td class="r">3</td><td>5 V logic rail + isolated servo rail</td><td class="r">777</td></tr>
+        <tr><td></td><td>Chassis frame (MS/alu) + fasteners</td><td class="r">1</td><td>local workshop fabrication</td><td class="r">3,500</td></tr>
+        <tr><td></td><td>Wiring, fuses, XT60, perfboard, caps</td><td class="r">1</td><td>14 AWG power runs, branch fusing</td><td class="r">940</td></tr>
+        <tr class="grp"><td colspan="5">Module interface</td></tr>
+        <tr><td></td><td>Alu mounting plate + alignment pins</td><td class="r">1</td><td>repeatable datum points</td><td class="r">600</td></tr>
+        <tr><td></td><td>Keyed connector set (GX16-10 + XT60 + ID)</td><td class="r">1</td><td>module ID via resistor code</td><td class="r">250</td></tr>
+        <tr class="grp"><td colspan="5">Tool modules</td></tr>
+        <tr><td>Transplanter</td><td>MG996R servos</td><td class="r">3</td><td>9.4 kg·cm @ 4.8 V, metal gears — gripper + swing + winch</td><td class="r">1,062</td></tr>
+        <tr><td></td><td>Gripper fingers + compliant pads</td><td class="r">1</td><td>linked fingers, workshop / 3D print</td><td class="r">700</td></tr>
+        <tr><td></td><td>Brackets, guides, 105-cell trays ×2</td><td class="r">1</td><td>uniform plugs for repeatability</td><td class="r">850</td></tr>
+        <tr><td>Weeder</td><td>Sweep blade (tool steel) + MG996R</td><td class="r">1</td><td>adjustable depth stop, guards</td><td class="r">1,604</td></tr>
+        <tr><td>Sprayer</td><td>Peristaltic pump + relay + plumbing</td><td class="r">1</td><td>metered pulse volume, no solenoid</td><td class="r">1,230</td></tr>
+        <tr><td>Fourth module</td><td>Vibration probe + ridger blades + cards</td><td class="r">1</td><td>both candidates priced pre-gate</td><td class="r">1,920</td></tr>
+        <tr class="grp"><td colspan="5">Vision &amp; field</td></tr>
+        <tr><td>AI / camera</td><td>Laptop webcam (reused) + ESP32-CAM</td><td class="r">1</td><td>detection on laptop; 2nd view optional</td><td class="r">1,370</td></tr>
+        <tr><td>Field materials</td><td>Seedlings, soil, dye, spares, reserve</td><td class="r">1</td><td>demo plot consumables + ৳1,000 reserve</td><td class="r">3,700</td></tr>
+        <tr class="total"><td colspan="4">Committed build total</td><td class="r">24,774</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note mono" style="margin-top:8px">TABLE — major priced components · small hardware abbreviated · sources: TechShopBD, RoboticsBD, Dream RC, BDTronics, ElectroxBD, Tekko, RoboTechShop, TechLand · the keying set is committed at ৳250 — the GX16-10 pair runs ~৳80 over the 8-pin (FIX 1), absorbed within the ৳226 formal margin (৳146 effective).</p>
+</section>
+
+<!-- ================= 03 WIRING ================= -->
+<section class="bp-panel" id="p-wiring" role="tabpanel" aria-labelledby="tab-wiring" hidden>
+  <div class="panel-head"><h2>Wiring &amp; power</h2><span class="dwg mono">PER POWER-BUDGET §9 · STAR GROUND · FIVE RAILS</span></div>
+  <p class="lead">12 V from the SLA feeds five fused branches; 5 V exists twice on purpose — a dedicated servo rail and a
+  separate logic rail — so a stalled servo sag can never brown out the ESP32. The e-stop is a <b>small-signal part</b>:
+  it never switches motor current.</p>
+
+  <p class="sec-label">main rail</p>
+  <div class="railtree">
+    <div class="rail-main mono">
+      <span class="step"><b>12 V 7 Ah SLA</b></span><span class="arr">→</span>
+      <span class="step">XT60</span><span class="arr">→</span>
+      <span class="step"><b>20 A</b> time-delay fuse</span><span class="arr">→</span>
+      <span class="step">12 V rocker main switch</span><span class="arr">→</span>
+      <span class="step"><b>INA219</b> current sense (I²C, in-harness)</span><span class="arr">→</span>
+      <span class="step">distribution point · <b>star ground</b></span>
+    </div>
+    <div class="branches">
+      <div class="branch"><div class="fuse">BRANCH 1 · 10 A</div><div class="dest">BTS7960 #1 → left 37GB motor</div><div class="via">RPWM/LPWM/EN from GPIO25/26/32</div></div>
+      <div class="branch"><div class="fuse">BRANCH 2 · 10 A</div><div class="dest">BTS7960 #2 → right 37GB motor</div><div class="via">RPWM/LPWM/EN from GPIO27/14/33</div></div>
+      <div class="branch"><div class="fuse">BRANCH 3 · 5 A</div><div class="dest">UBEC 5 V/5 A → servo rail: 5× MG996R + 4700 µF</div><div class="via">crosses the dock on pins 1+2 (paralleled)</div></div>
+      <div class="branch"><div class="fuse">BRANCH 4 · 5 A</div><div class="dest">5 V relay → peristaltic pump (12 V switched)</div><div class="via">relay control GPIO23 · dock pin 5 carries switched 12 V</div></div>
+      <div class="branch"><div class="fuse">BRANCH 5 · 2 A</div><div class="dest">LM2596 → logic rail: ESP32 + sensors + 1000 µF</div><div class="via">I²C INA219 on GPIO21/22</div></div>
+    </div>
+  </div>
+
+  <p class="sec-label">non-negotiable rules</p>
+  <div class="rules">
+    <div class="rule"><span class="dot"></span><p><b>E-stop (16 mm, logic-rated):</b> NO contact pulls <b>both BTS7960 EN lines low</b> and
+    interrupts <b>GPIO35</b> (10 kΩ pull-up to 3.3 V) for a safe-stow routine. Physical battery disconnect is the rocker switch's job.</p></div>
+    <div class="rule"><span class="dot"></span><p><b>Star ground:</b> motor returns and logic returns join only at the distribution point.</p></div>
+    <div class="rule warn"><span class="dot"></span><p><b>BTS7960 VCC at 3.3 V:</b> input thresholds drop to ~2.3 V against the ESP32's ~3.0 V output.
+    Verify at bring-up; the 74AHCT125 (~৳80) stays the pre-priced fallback. Never feed 5 V pull-ups into ESP32 pins.</p></div>
+    <div class="rule warn"><span class="dot"></span><p><b>Stall cutoff:</b> firmware cuts PWM if INA219 reads &gt;10–12 A for &gt;1 s.
+    The all-stall peak envelope (22–48 A) is made unreachable by fusing + cutoff, never handled by the connectors.</p></div>
+    <div class="rule"><span class="dot"></span><p><b>Strapping pins:</b> GPIO0 / 2 / 5 / 12 / 15 stay unloaded. GPIO12 is the MTDI strap —
+    a high level at boot bricks flashing (FIX 2).</p></div>
+  </div>
+
+  <p class="sec-label">dock connector · GX16-10 (FIX 1)</p>
+  <div class="tscroll">
+    <table class="bt" style="min-width:480px">
+      <thead><tr><th class="r">Pin</th><th>Net</th><th>Notes</th></tr></thead>
+      <tbody>
+        <tr><td class="m r">1</td><td>+5 V servo rail</td><td>paralleled with pin 2 — 2×5 A contacts vs 7.5 A transplanter servo peak</td></tr>
+        <tr><td class="m r pin-hl">2</td><td>+5 V servo rail</td><td>paralleled with pin 1</td></tr>
+        <tr><td class="m r">3</td><td>GND (power return)</td><td>paralleled with pin 4</td></tr>
+        <tr><td class="m r pin-hl">4</td><td>GND (power return)</td><td>paralleled with pin 3</td></tr>
+        <tr><td class="m r">5</td><td>+12 V to pump</td><td>switched upstream by the chassis-side relay</td></tr>
+        <tr><td class="m r">6</td><td>DOCK_ID</td><td>divider node to GPIO34 (ADC1_CH6 — works with Wi-Fi on)</td></tr>
+        <tr><td class="m r">7</td><td>PWM_A</td><td>servo channel 1</td></tr>
+        <tr><td class="m r">8</td><td>PWM_B</td><td>servo channel 2</td></tr>
+        <tr><td class="m r">9</td><td>PWM_C</td><td>servo channel 3</td></tr>
+        <tr><td class="m r">10</td><td>spare</td><td>reserve signal / PWM_D — unused by any current module</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note mono" style="margin-top:8px">RULE — a module only ever touches its own rail: a 12 V-onto-servo-rail misplug is physically impossible.</p>
+
+  <p class="sec-label">module identity · resistive-coded divider (FIX 3)</p>
+  <div class="tscroll">
+    <table class="bt" style="min-width:520px">
+      <thead><tr><th>Module</th><th>ID</th><th class="r">Resistor (E12, 1 %)</th><th class="r">ADC code (nominal)</th><th class="r">5 % band</th><th class="r">1 % band</th></tr></thead>
+      <tbody>
+        <tr><td>Transplanter</td><td class="m">0x01</td><td class="m r">680 Ω</td><td class="m r">2438</td><td class="m r">2338–2535</td><td class="m r">2418–2457</td></tr>
+        <tr><td>Weeder</td><td class="m">0x02</td><td class="m r">1.5 kΩ</td><td class="m r">1638</td><td class="m r">1541–1737</td><td class="m r">1618–1658</td></tr>
+        <tr><td>Sprayer</td><td class="m">0x03</td><td class="m r">3.3 kΩ</td><td class="m r">952</td><td class="m r">881–1027</td><td class="m r">938–967</td></tr>
+        <tr><td>Pollination / earth-up</td><td class="m">0x04</td><td class="m r">6.8 kΩ</td><td class="m r">525</td><td class="m r">481–573</td><td class="m r">516–534</td></tr>
+        <tr><td><span class="dim">empty dock</span></td><td class="m">—</td><td class="m r"><span class="dim">—</span></td><td class="m r"><span class="dim">≈4095</span></td><td class="m r" colspan="2"><span class="dim">safe default: no routine loads</span></td></tr>
+        <tr><td><span class="dim">short / fault</span></td><td class="m">—</td><td class="m r"><span class="dim">—</span></td><td class="m r"><span class="dim">0</span></td><td class="m r" colspan="2"><span class="dim">fault state, drivers disabled</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note mono" style="margin-top:8px">CHASSIS SIDE: 3.3 V → 1 kΩ (1 %) → DOCK_ID → GPIO34 · MODULE SIDE: unique resistor from DOCK_ID to GND · worst-case adjacent gap 309 codes @ 5 % — &gt;10× ADC noise.</p>
+
+  <p class="sec-label">ESP32 pin map · 18 pins, zero strapping (FIX 2)</p>
+  <div class="tscroll">
+    <table class="bt" style="min-width:520px">
+      <thead><tr><th>Function</th><th class="r">GPIO</th><th>Notes</th></tr></thead>
+      <tbody>
+        <tr><td>BTS7960 L — RPWM / LPWM</td><td class="m r">25 / 26</td><td>outputs; ADC2 function irrelevant</td></tr>
+        <tr><td>BTS7960 R — RPWM / LPWM</td><td class="m r">27 / 14</td><td></td></tr>
+        <tr><td>BTS7960 EN (L / R)</td><td class="m r">32 / 33</td><td>active-high; e-stop pulls both low</td></tr>
+        <tr><td>E-stop sense (interrupt)</td><td class="m r">35</td><td>input-only — external 10 kΩ pull-up; NO contact to GND</td></tr>
+        <tr><td>Wheel encoders L / R</td><td class="m r">36 / 39</td><td>input-only; 10 kΩ pull-ups if kit output is open-collector</td></tr>
+        <tr><td>Dock ID (ADC)</td><td class="m r">34</td><td>input-only, ADC1_CH6</td></tr>
+        <tr><td>Servo PWM ×5</td><td class="m r">13, 16, 17, 18, 19</td><td>gripper · swing · winch · weeder sweep · pollination probe</td></tr>
+        <tr><td>INA219 I²C</td><td class="m r">21 SDA / 22 SCL</td><td></td></tr>
+        <tr><td>Pump relay control</td><td class="m r">23</td><td></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ================= 04 MECH ================= -->
+<section class="bp-panel" id="p-mech" role="tabpanel" aria-labelledby="tab-mech" hidden>
+  <div class="panel-head"><h2>Mechanism breakdown</h2><span class="dwg mono">ENVELOPE 640 × 305 × 365 mm · DESIGN MASS 12 kg</span></div>
+  <p class="lead">One chassis, four toolheads. The dock plate carries alignment dowels for repeatable datum points; every
+  module is a plate + actuators + a job-specific end effector, keyed to one rail and one ID resistor.</p>
+
+  <p class="sec-label">base platform</p>
+  <div class="grid3">
+    <div class="card"><h3>Chassis</h3><p class="m">MS sheet + aluminium angle · workshop fabricated</p><ul><li>2WD rear drive, 100 mm rubber wheels</li><li>50 mm casters front + rear</li><li>design mass 12 kg incl. heaviest module</li><li>worst-case demand 9.5 kg·cm per motor — under the 10 kg·cm floor</li></ul></div>
+    <div class="card"><h3>Drive</h3><p class="m">2× 37GB 12 V 200 RPM · 2× BTS7960</p><ul><li>top speed 1.05 m/s · operating 0.30 m/s</li><li>traction need μ = 0.40 vs rubber-on-firm-soil ≈ 0.5–0.7</li><li>IR/magnetic encoders both wheels</li><li>130 mm off-road wheels evaluated and rejected (+2.9 kg·cm)</li></ul></div>
+    <div class="card"><h3>Dock</h3><p class="m">alu plate · dowels · GX16-10 · resistor ID</p><ul><li>alignment pins = repeatable datum</li><li>keyed power: servo rail, pump rail, ID</li><li>attach/detach procedure defined in the plan</li><li>ID bands: 2438 / 1638 / 952 / 525</li></ul></div>
+  </div>
+
+  <p class="sec-label">tool modules</p>
+  <div class="grid2">
+    <div class="card mod"><span class="tag">DOCK ID 0x01 · 680 Ω</span><h3>Transplanter <span class="servo">3× MG996R</span></h3><p class="m">highest-risk module — gated first (W3)</p>
+      <ul><li>one servo drives a linked-finger gripper with compliant pads</li><li>one yaw swing servo — tray → hole, firmware-tuned</li><li>one winch lift: 180° servo + grooved spool, ~150° travel, no limit switch</li><li>105-cell tray rack, manually indexed</li><li>cycle: grip plug → lift → swing → set into marked hole one row-pitch ahead</li></ul></div>
+    <div class="card mod"><span class="tag">DOCK ID 0x02 · 1.5 kΩ</span><h3>Weeder <span class="servo">1× MG996R</span></h3><p class="m">mechanical only — no herbicide</p>
+      <ul><li>tool-steel sweep blade on a sweep + lift axis</li><li>gauge wheel with a hard 25 mm depth stop</li><li>crop-safe side margins per the sheet geometry</li><li>defined safe-stow pose on e-stop</li></ul></div>
+    <div class="card mod"><span class="tag">DOCK ID 0x03 · 3.3 kΩ</span><h3>Targeted sprayer <span class="servo">relay-switched</span></h3><p class="m">water + food dye only — never chemicals</p>
+      <ul><li>12 V peristaltic dosing pump, 6 mm silicone tube</li><li>metered pulses via relay — no solenoid valve</li><li>~1 L reservoir, nozzle bracket, drip tray</li><li>ml/pulse derived from roller count × tube ID (bench test T3)</li></ul></div>
+    <div class="card mod"><span class="tag">DOCK ID 0x04 · 6.8 kΩ</span><h3>Pollination assist / earth-up <span class="servo">1× MG996R</span></h3><p class="m">W5 PoC decides the candidate</p>
+      <ul><li>(a) servo-driven vibration probe for buzz-pollination of brinjal flowers</li><li>(b) twin ridger blades for earthing-up — priced fallback</li><li>both share dock ID 0x04 in firmware</li><li>W5 gate: ≥8/10 consecutive trial passes</li></ul></div>
+  </div>
+
+  <p class="sec-label">printed parts · 10 × PETG</p>
+  <p class="lead" style="font-size:13.5px">Control panel, dock base plate, four module plates, winch spool, swing/gripper arm,
+  vibration probe, nozzle bracket, tray support. Printer access is a real dependency — without one, these become
+  workshop-fabrication line items, the same uncertainty class as the chassis estimate.</p>
+</section>
+
+<!-- ================= 05 INSTRUCTIONS ================= -->
+<section class="bp-panel" id="p-instr" role="tabpanel" aria-labelledby="tab-instr" hidden>
+  <div class="panel-head"><h2>Build order — 24 steps</h2><span class="dwg mono">19 FROM THE GENERATED PLAN + 5 BENCH TESTS · RISKIEST FIRST</span></div>
+  <p class="lead">The generated plan's phase order was sound and is kept. Five bench tests from the power budget are inserted
+  into bring-up <b>before any module integration</b> — they are where assumptions become measurements, and they are the
+  honest-data story for the viva.</p>
+
+  <div class="phase"><div class="phase-h"><span class="pn">PHASE 1</span><h3>Fabricate</h3><span class="pc mono">4 STEPS</span></div>
+    <div class="steps">
+      <div class="step-row"><span class="sn">1.1</span><div><h4>Print control panel + dock base plate (PETG)</h4><p>0.2 mm layers · deburr all holes after printing</p></div></div>
+      <div class="step-row"><span class="sn">1.2</span><div><h4>Print transplanter module parts</h4><p>winch frame, grooved spool, swing/gripper arm</p></div></div>
+      <div class="step-row"><span class="sn">1.3</span><div><h4>Print weeder, sprayer, pollination module parts</h4><p>module plates, gauge-wheel hub, nozzle bracket, probe</p></div></div>
+      <div class="step-row"><span class="sn">1.4</span><div><h4>Fabricate MS/alu chassis frame + press-fit dock dowels</h4><p>local workshop job · deburr · check datum-point repeatability</p></div></div>
+    </div>
+  </div>
+
+  <div class="phase"><div class="phase-h"><span class="pn">PHASE 2</span><h3>Wire</h3><span class="pc mono">6 STEPS</span></div>
+    <div class="steps">
+      <div class="step-row"><span class="sn">2.1</span><div><h4>Main battery harness: XT60 → 20 A fuse → rocker switch → INA219</h4><p>14 AWG power runs · INA219 sits in-harness for the stall cutoff</p></div></div>
+      <div class="step-row"><span class="sn">2.2</span><div><h4>Branch fuses → BTS7960 pair → motors</h4><p>10 A branches 1–2 · motor returns meet at the distribution point</p></div></div>
+      <div class="step-row"><span class="sn">2.3</span><div><h4>Servo rail (UBEC + 4700 µF) and logic rail (LM2596 + 1000 µF)</h4><p>5 A branch 3 · 2 A branch 5 · rails stay separate by design</p></div></div>
+      <div class="step-row"><span class="sn">2.4</span><div><h4>ESP32, drivers, e-stop sense line</h4><p>BTS7960 VCC at 3.3 V per FIX 3/decision #3 · e-stop → EN lines + GPIO35</p></div></div>
+      <div class="step-row"><span class="sn">2.5</span><div><h4>Encoders, pump relay, GX16-10 dock connector + 1 kΩ ID reference</h4><p>encoder pull-ups if open-collector · relay on GPIO23 · ID node to GPIO34</p></div></div>
+      <div class="step-row"><span class="sn">2.6</span><div><h4>Verify star ground + multimeter short-check every rail</h4><p>gate: no assembly until this passes clean</p></div></div>
+    </div>
+  </div>
+
+  <div class="phase"><div class="phase-h"><span class="pn">PHASE 3</span><h3>Bring-up</h3><span class="pc mono">9 STEPS · 3.5–3.9 ARE OUR BENCH TESTS</span></div>
+    <div class="steps">
+      <div class="step-row"><span class="sn">3.1</span><div><h4>Power logic rail; verify 5 V / 3.3 V and ESP32 USB serial</h4><p>multimeter on both rails before any module is connected</p></div></div>
+      <div class="step-row"><span class="sn">3.2</span><div><h4>Flash test firmware: INA219 I²C + e-stop interrupt</h4><p>confirm ADC1 reads with Wi-Fi on (ID pin is ADC1 by design)</p></div></div>
+      <div class="step-row"><span class="sn">3.3</span><div><h4>Test motor drivers, gearmotors, encoder feedback</h4><p>both directions, both wheels, tick counts sane</p></div></div>
+      <div class="step-row"><span class="sn">3.4</span><div><h4>Dock module-ID readout with four resistor rigs</h4><p>expect bands 2438 / 1638 / 952 / 525 · empty ≈ 4095 · short = 0</p></div></div>
+      <div class="step-row bench"><span class="sn">3.5</span><div><h4>T1 — drive stall: torque + stall current measured together<span class="bt">BENCH TEST</span></h4><p>pass ≥10 kg·cm per motor · recorded stall A sets the firmware cutoff (10–12 A &gt; 1 s)</p></div></div>
+      <div class="step-row bench"><span class="sn">3.6</span><div><h4>T2 — servo-rail sag: 5× MG996R moving under load<span class="bt">BENCH TEST</span></h4><p>UBEC + 4700 µF hold &gt;4.8 V, no brownout reset</p></div></div>
+      <div class="step-row bench"><span class="sn">3.7</span><div><h4>T3 — pump metering: ml/pulse from roller count × tube ID<span class="bt">BENCH TEST</span></h4><p>repeatable within ±10 % across 10 pulses</p></div></div>
+      <div class="step-row bench"><span class="sn">3.8</span><div><h4>T4 — odometry slip: marked 5 m straight run<span class="bt">BENCH TEST</span></h4><p>encoder distance vs tape within 5 %</p></div></div>
+      <div class="step-row bench"><span class="sn">3.9</span><div><h4>T5 — deliberate stall: fuse/cutoff must fire<span class="bt">BENCH TEST</span></h4><p>the 22–48 A all-stall envelope stays unreachable by design</p></div></div>
+    </div>
+  </div>
+
+  <div class="phase"><div class="phase-h"><span class="pn">PHASE 4</span><h3>Assemble</h3><span class="pc mono">5 STEPS</span></div>
+    <div class="steps">
+      <div class="step-row"><span class="sn">4.1</span><div><h4>Mount motor brackets, drive wheels, casters</h4><p>wheel alignment drill numbers from the power budget</p></div></div>
+      <div class="step-row"><span class="sn">4.2</span><div><h4>Mount battery, electronics, control + e-stop panel</h4><p>strap-down battery · strain-relieved panel wiring</p></div></div>
+      <div class="step-row"><span class="sn">4.3</span><div><h4>Mount dock plate, GX16-10 plug, tray rack</h4><p>dowels seated · keyed connectors labeled per rail</p></div></div>
+      <div class="step-row"><span class="sn">4.4</span><div><h4>Assemble the four toolheads</h4><p>transplanter · weeder · sprayer · pollination/earth-up</p></div></div>
+      <div class="step-row"><span class="sn">4.5</span><div><h4>Cable routing, strain relief, full-system rover + toolhead test</h4><p>attach/detach procedure rehearsed · safe-stow verified on e-stop</p></div></div>
+    </div>
+  </div>
+
+  <p class="note mono">TOOLS — 3D printer (PETG) · soldering iron · strippers/crimpers · multimeter · hex keys · drill · Arduino IDE / PlatformIO. ASSUMPTIONS — charged SLA, basic soldering/printing experience, ESP32 + INA219 + Servo libraries installed, local Dhaka sourcing for fasteners and wire.</p>
+</section>
+
+<div class="foot">
+  <b>BUILD SEQUENCE</b> adapted from a blueprint.io generated plan (19 steps) · 5 bench tests inserted (T1–T5, power budget §12) ·
+  every number traced to CropGuard_BOM_priced.md + CropGuard_motor_power_budget.md, priced 26 Nov 2026 · corrections FIX 1–4 applied — see the build supplement.
+</div>
+
+<script>
+(function () {
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('.bp-tabs [role="tab"]'));
+  var names = tabs.map(function (t) { return t.id.replace('tab-', ''); });
+
+  function activate(name, push) {
+    var i = names.indexOf(name);
+    if (i < 0) i = 0;
+    tabs.forEach(function (t, j) {
+      var on = j === i;
+      t.setAttribute('aria-selected', on ? 'true' : 'false');
+      document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
+    });
+    if (push !== false && history.replaceState) history.replaceState(null, '', '#' + names[i]);
+    /* the host iframe is scrolled to the top bar on switch — keep the panel head in view */
+    document.querySelector('.bp-tabs').scrollIntoView({ block: 'nearest' });
+  }
+
+  tabs.forEach(function (t) {
+    t.addEventListener('click', function () { activate(t.id.replace('tab-', '')); });
+  });
+  window.addEventListener('hashchange', function () {
+    activate(location.hash.replace('#', ''), false);
+  });
+  activate(location.hash.replace('#', ''), false);
+})();
+</script>
+</body>
+</html>
